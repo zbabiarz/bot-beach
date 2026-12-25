@@ -24,6 +24,8 @@ export interface Service {
   now?: () => number;
   send?: typeof fetch;
   hookAllowed?: (url: string) => boolean;
+  /** The beach's public address, when the host says which one it is. */
+  site?: string;
   /** Changes with every update of the page, so open pages know to refresh. */
   version?: string;
 }
@@ -136,7 +138,9 @@ async function look(req: Request, s: Service, now: number) {
     if (!looking) {
       const items = openBeach((await s.beach.read())?.text ?? null).plan?.ninety.map((x) => x.text) ?? [], crew = crewKey(door, key, s.botKey) ?? '';
       const one = url.searchParams.get('setup') === 'add' ? oneKey(Object.entries(door.keys ?? {}).find(([, k]) => !k.id)?.[0] ?? (await changeDoor(s, spareKey)), key) : crew;
-      return reply(200, { key: one, message: setupMessage(url.origin, one, items), all: everyoneMessage(url.origin, items), rekey: newKeyMessage(), messaging: messagingMessage(url.origin), skills: skillsMessage(), sorting: sortingMessage(items) });
+      // Vercel's longer addresses ask for a Vercel sign-in, which a bot can't do. Messages always carry the open one.
+      const at = s.site && url.hostname.endsWith('.vercel.app') ? `https://${s.site}` : url.origin;
+      return reply(200, { key: one, message: setupMessage(at, one, items), all: everyoneMessage(at, items), rekey: newKeyMessage(), messaging: messagingMessage(at), skills: skillsMessage(), sorting: sortingMessage(items) });
     }
     const have = url.searchParams.get('have'), mark = (b: string | null | undefined) => sha(`${b ?? ''}|${tag ?? ''}`).toString('base64url').slice(0, 16);
     if (have && s.beach.tag && have === mark(beachTag)) return reply(200, { now, version: s.version, same: true });

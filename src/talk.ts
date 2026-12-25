@@ -22,7 +22,7 @@ export function stateLine(m: Message, name: string, now: number): string {
   if (m.state === 'sending' && now - m.at <= 60_000) return 'Sending...';
   // Only ever say "Delivered" when Grokbot said so.
   if (m.state !== 'sent') return `Not sure it arrived. Check your chat with ${name} before sending it again.`;
-  return now - m.at > SLOW ? `Delivered, but no answer yet. Check your chat with ${name} in Grokbot.` : 'Delivered';
+  return now - m.at > SLOW ? `Delivered, but no answer yet. Check your chat with ${name} in Grokbot.` : `Delivered. ${name} can take a few minutes to answer.`;
 }
 const dayName = (at: number, now: number) => {
   const d = new Date(at), days = Math.round((new Date(now).setHours(0, 0, 0, 0) - new Date(at).setHours(0, 0, 0, 0)) / 86_400_000);

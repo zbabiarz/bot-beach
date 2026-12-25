@@ -248,7 +248,7 @@ describe('messages', () => {
 
 it('only says Delivered when Grokbot accepted the message', () => {
   const line = (state?: string) => stateLine({ id: 'm', from: 'me', text: 'x', at: 0, state } as Message, 'A', 1000);
-  expect(line('sent')).toMatch(/^Delivered/);
+  expect(line('sent')).toBe('Delivered. A can take a few minutes to answer.');
   for (const x of ['failed', 'badkey', 'unsure', 'sending', 'something-new', undefined]) expect(line(x)).not.toMatch(/^Delivered/);
 });
 

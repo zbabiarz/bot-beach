@@ -161,3 +161,18 @@ it('keeps everything when a beach moves to the new storage', async () => {
   const now = JSON.parse((await s.beach.read())!.text) as { bots: { name: string }[] };
   expect(now.bots.map((b) => b.name).sort()).toEqual(['Ada', 'Bo', 'Cy']);
 });
+
+it('gives bots the open address, whichever one the owner used', async () => {
+  const { s } = fresh();
+  Object.assign(s, { ownerKey: 'o'.repeat(32), site: 'mine.vercel.app' });
+  const text = async (host: string) => JSON.stringify(await (await serve(new Request(`https://${host}/api/beach?setup=all`, { headers: { Authorization: `Bearer ${'o'.repeat(32)}` } }), s)).json());
+  const long = await text('mine-abc123-team.vercel.app');
+  expect(long).toContain('https://mine.vercel.app/api/checkin');
+  expect(long).not.toContain('abc123');
+  expect(await text('beach.example.com')).toContain('https://beach.example.com/api/checkin');
+});
+it('only trusts the public address on the live copy', () => {
+  const env = { KV_REST_API_URL: 'https://db.test', KV_REST_API_TOKEN: 'x'.repeat(40), VERCEL_PROJECT_PRODUCTION_URL: 'mine.vercel.app' };
+  expect(setUp({ ...env, VERCEL_ENV: 'production' }).site).toBe('mine.vercel.app');
+  expect(setUp({ ...env, VERCEL_ENV: 'preview' }).site).toBeUndefined();
+});
