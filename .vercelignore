@@ -1,0 +1,10 @@
+concepts
+docs
+tests
+scripts
+.claude
+Bot Beach demo.html
+node_modules
+dist
+.env*
+*.webloc

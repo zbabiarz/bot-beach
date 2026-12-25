@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#3a2468">
+  <title>Bot Beach</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='15' fill='%23ff7a1a'/><rect x='10' y='10' width='4' height='11' rx='2' fill='white'/><rect x='18' y='10' width='4' height='11' rx='2' fill='white'/></svg>">
+</head>
+<body>
+  <canvas id="view" aria-label="A beach where each bot is a surfer"></canvas>
+  <div id="tags"></div>
+  <header>
+    <h1>Bot Beach</h1>
+    <p id="demo">Demo day: these bots are pretend</p>
+  </header>
+  <dl id="score" aria-label="Scoreboard">
+    <div><dt>Working now</dt><dd id="s-working">0</dd></div>
+    <div><dt>Finished today</dt><dd id="s-done">0</dd></div>
+    <button id="s-needs-btn" type="button"><span>Needs you</span><b id="s-needs">0</b></button>
+  </dl>
+  <a id="credit" href="https://www.theaisurfer.com/" target="_blank" rel="noopener" title="Visit The AI Surfer">
+    <img src="/src/art/the-ai-surfer.webp" width="46" height="28" alt="">
+    <span><small>Bot Beach, brought to you by</small><b>The AI Surfer</b> <i>© 2027</i></span>
+  </a>
+  <button id="ten" type="button" hidden></button>
+  <dialog id="plan" class="box" aria-labelledby="plan-title">
+    <button class="x" type="button" id="plan-x" aria-label="Close">×</button>
+    <h2 id="plan-title">My 90/10</h2>
+    <div id="plan-body"></div>
+    <p id="plan-oops" class="oops" role="alert"></p>
+  </dialog>
+  <p id="hint" hidden></p>
+  <p id="note" role="status"></p>
+  <aside id="card" hidden aria-label="Bot details">
+    <div id="card-top"></div>
+    <div id="tabs" role="tablist" aria-label="Bot details">
+      <button id="tab-today" type="button" role="tab" aria-controls="card-main">Today</button>
+      <button id="tab-chat" type="button" role="tab" aria-controls="talk">Chat<i id="tab-new" hidden aria-label="New message"></i></button>
+    </div>
+    <div id="card-main" role="tabpanel" aria-labelledby="tab-today"></div>
+    <section id="talk" role="tabpanel" aria-labelledby="tab-chat">
+      <div id="talk-log" role="log" tabindex="0" aria-label="Chat so far" hidden></div>
+      <div id="talk-off"><p>Turn on messages and you can chat with this bot right here.</p><button id="talk-on" class="edit" type="button">Turn on messages</button></div>
+      <form id="talk-form" hidden>
+        <textarea id="talk-text" rows="1" maxlength="2000"></textarea>
+        <button id="talk-go" type="submit" aria-label="Send" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5M5.5 11.5 12 5l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </form>
+      <button id="talk-fix" class="link" type="button" hidden>Fix connection</button>
+      <p id="talk-oops" class="oops" role="alert"></p>
+    </section>
+  </aside>
+  <aside id="huddle" hidden aria-labelledby="hud-title">
+    <div id="hud-top"><h2 id="hud-title">Huddle</h2><button id="hud-x" class="x" type="button" aria-label="Close">×</button></div>
+    <div id="hud-who" role="group" aria-label="Who joins the huddle"></div>
+    <p id="hud-hint" aria-live="polite"></p>
+    <button id="hud-add" type="button" hidden>Add bots</button>
+    <div id="hud-log" role="log" tabindex="0" aria-label="Huddle so far" hidden></div>
+    <form id="hud-form">
+      <textarea id="hud-text" rows="1" maxlength="2000" placeholder="Ask the table" aria-label="Ask the table"></textarea>
+      <button id="hud-go" type="submit" aria-label="Send to everyone at the table" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5M5.5 11.5 12 5l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </form>
+    <p id="hud-oops" class="oops" role="alert"></p>
+  </aside>
+  <button id="huddle-open" type="button" hidden>Huddle</button>
+  <nav id="cams" aria-label="Camera">
+    <button type="button" data-cam="beach" aria-pressed="true">Whole beach</button>
+    <button type="button" data-cam="follow" aria-pressed="false">Follow a bot</button>
+    <button type="button" data-cam="cruise" aria-pressed="false">Slow cruise</button>
+    <button id="sound" type="button" aria-pressed="false" aria-label="Beach sounds" title="Beach sounds"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path class="waves" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="mute" d="m16 9.5 5 5m0-5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+  </nav>
+  <button id="add" type="button" hidden>Add bots</button>
+  <button id="enter" type="button" hidden>Sign in</button>
+  <button id="leave" type="button" hidden>Sign out</button>
+  <dialog id="door" class="box" aria-labelledby="door-title">
+    <button class="x" type="button" id="door-x" aria-label="Close">×</button>
+    <h2 id="door-title">Welcome back</h2>
+    <p id="door-text"></p>
+    <form id="door-form">
+      <input type="text" name="username" autocomplete="username" value="Bot Beach" readonly hidden>
+      <label for="door-pass">Password</label>
+      <input id="door-pass" type="password" required maxlength="200" autocomplete="current-password">
+      <div id="door-again" hidden><label for="door-twice">Same password again</label><input id="door-twice" type="password" maxlength="200" autocomplete="new-password"></div>
+      <button class="go" id="door-go" type="submit">Sign in</button>
+    </form>
+    <p id="door-oops" class="oops" role="alert"></p>
+    <div id="door-keep" hidden>
+      <input id="door-link" type="text" readonly aria-label="Your private link">
+      <button class="go" id="door-copy" type="button">Copy my link</button>
+      <button class="plain" id="door-in" type="button">I saved it. Take me to the beach</button>
+    </div>
+    <button id="door-swap" class="plain" type="button" hidden></button>
+    <button id="door-demo" class="plain" type="button">Just look at the demo beach</button>
+  </dialog>
+  <dialog id="hook" class="box" aria-labelledby="hook-title">
+    <button class="x" type="button" id="hook-x" aria-label="Close">×</button>
+    <h2 id="hook-title">Turn on messages</h2>
+    <div id="hook-first">
+    <p><b>1.</b> Copy this and send it to your bot in Grokbot.</p>
+    <textarea id="hook-text" readonly rows="5" aria-label="Message for your bot"></textarea>
+    <button class="go" id="hook-copy" type="button">Copy message</button>
+    </div>
+    <form id="hook-form" autocomplete="off">
+      <p><b id="hook-step">2. </b>In Grokbot, open the bot's "Beach messages" routine and find its Webhook section. Copy each one into its own box.</p>
+      <label for="hook-url">URL (starts with https)</label>
+      <input id="hook-url" type="url" required placeholder="https://" spellcheck="false">
+      <label for="hook-key">Key (letters and numbers, not a web address)</label>
+      <input id="hook-key" type="password" required autocomplete="off">
+      <p id="hook-oops" class="oops" role="alert"></p>
+      <button class="go" id="hook-go" type="submit">Turn on messages</button>
+    </form>
+  </dialog>
+  <dialog id="setup" class="box" aria-labelledby="setup-title">
+    <button class="x" type="button" id="setup-x" aria-label="Close">×</button>
+    <h2 id="setup-title">Add bots</h2>
+    <div id="setup-ways" role="group" aria-label="How many bots">
+      <button type="button" data-way="all" aria-pressed="true">All my bots</button>
+      <button type="button" data-way="add" aria-pressed="false">Just one</button>
+    </div>
+    <p id="setup-text-intro">Copy this message and send it to your bot. Its surfer walks onto the sand when it says hello.</p>
+    <textarea id="setup-text" readonly rows="9" aria-label="Message for your bot"></textarea>
+    <p class="warn" id="setup-warn">It holds a private key, so only send it to your own bots.</p>
+    <button class="go" id="setup-copy" type="button">Copy message</button>
+    <button class="plain" id="setup-key" type="button" hidden>Copy just the key</button>
+    <button class="plain" id="setup-new" type="button" hidden>Change this key</button>
+  </dialog>
+  <p id="oops" hidden>This browser can't draw the 3D beach. Try the latest Chrome, Safari or Edge.</p>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
