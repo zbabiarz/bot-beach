@@ -50,6 +50,7 @@ const ASKS: Record<string, string> = {
 export const demoPlan = (): Plan => ({
   ninety: [{ id: 'mail', text: 'Sorting email' }, { id: 'books', text: 'Bookkeeping' }, { id: 'posts', text: 'Writing social posts' }, { id: 'leads', text: 'Chasing follow-ups' }, { id: 'travel', text: 'Booking travel' }],
   ten: ['Teaching', 'Making things', 'Time with customers'], sorted: [], felt: [],
+  why: 'Small shop owners. I grew up in one and saw how hard it is.', star: 'I help small shop owners get their evenings back, because I grew up in a shop and saw what it takes.',
 });
 const HELPS: Record<string, string> = { sandy: 'mail', pebble: 'books', sunny: 'posts', reef: 'leads' };
 const MIN = 60_000, HOUR = 60 * MIN;

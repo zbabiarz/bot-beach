@@ -25,6 +25,8 @@ h1 { font: 400 34px/1 'Shrikhand', serif; text-shadow: 0 2px 0 #7a2a6e, 0 4px 16
 #sound[aria-pressed=false] .waves, #sound[aria-pressed=true] .mute { display: none; }
 #tags { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
 .tag { position: absolute; left: 0; top: 0; pointer-events: auto; padding: 3px 10px; border-radius: 9px; background: #2b1d4acc; color: #fff; font-size: 13px; white-space: nowrap; will-change: transform; }
+/* Smaller names when the beach is busy. */
+.many .tag:not(.busy, .says, .needs) { padding: 2px 8px; font-size: 12px; }
 .tag:hover, .tag.sel { background: var(--paper); color: var(--ink); }
 /* A neon sign over anyone at a laptop. */
 .tag.busy { display: grid; justify-items: center; max-width: 190px; padding: 6px 12px 7px; border: 2px solid var(--neon); border-radius: 12px; background: #1d1238f2; color: #fff; box-shadow: 0 0 6px var(--neon), 0 0 20px color-mix(in srgb, var(--neon) 60%, transparent), inset 0 0 10px color-mix(in srgb, var(--neon) 35%, transparent); --neon: #ffc247; }
@@ -36,6 +38,11 @@ h1 { font: 400 34px/1 'Shrikhand', serif; text-shadow: 0 2px 0 #7a2a6e, 0 4px 16
 .tag.busy i:nth-child(3) { animation-delay: .4s; }
 .tag.busy:hover, .tag.busy.sel { background: #1d1238; color: #fff; outline: 2px solid #fff; outline-offset: 2px; }
 @keyframes blip { 0%, 60%, 100% { opacity: .25; } 30% { opacity: 1; } }
+/* On a busy beach a working sign is just a name and the word. Point at it, or pick the bot, for the job. */
+.many .tag.busy:not(:hover, .sel) { padding: 3px 9px 4px; }
+.many .tag.busy:not(:hover, .sel) span { display: none; }
+.many .tag.busy small { font-size: 11px; }
+.many .tag:hover { z-index: 1001 !important; }
 @media (prefers-reduced-motion: reduce) { .tag i, .thinking b { animation: none !important; } }
 /* What a bot just said, floating over its head. */
 .tag.says { display: grid; justify-items: start; max-width: 220px; padding: 9px 13px; border: 0; border-radius: 16px 16px 16px 5px; background: #fff; color: var(--ink); text-align: left; box-shadow: 0 4px 14px #2b1d4a59; }
@@ -77,6 +84,7 @@ h1 { font: 400 34px/1 'Shrikhand', serif; text-shadow: 0 2px 0 #7a2a6e, 0 4px 16
 .box textarea { width: 100%; margin: 14px 0 10px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); font: 400 14px/1.45 'Rubik Variable', sans-serif; resize: vertical; }
 #setup .warn { font-size: 13px; color: var(--soft); }
 .box .go { margin-top: 14px; width: 100%; padding: 13px; border-radius: 12px; background: var(--ink); color: #fff; font-weight: 600; }
+a.go { display: block; text-align: center; text-decoration: none; }
 .box .go:disabled { opacity: .5; cursor: default; }
 .box .x { position: absolute; right: 10px; top: 10px; width: 40px; height: 40px; font-size: 22px; border-radius: 10px; }
 .box :focus-visible { outline-color: var(--hot); box-shadow: none; }
@@ -205,6 +213,24 @@ aside :is(#talk-text, #hud-text):focus-visible { outline: 2px solid #5b3fb8; out
 #plan-body .drop { flex: none; width: 44px; border-radius: 10px; font-size: 20px; }
 #plan-body .drop:hover { background: var(--line); }
 #plan-body fieldset .plain { margin: 8px 0 0; padding: 8px 0; }
+#plan-body .steps { margin-top: 2px; color: var(--soft); font-size: 13px; }
+#plan-body fieldset textarea { margin: 8px 0 0; font-size: 16px; }
+#plan-body .star { margin: 12px 0 18px; padding: 16px; border-radius: 14px; background: #2b1d4a; color: #fff; }
+#plan-body .star h3 { margin: 0 0 6px; font-size: 14px; color: #ffd98a; }
+#plan-body .star blockquote { font-size: 18px; line-height: 1.4; font-weight: 600; overflow-wrap: anywhere; }
+#plan-body .star .hint { color: #d9cdf0; }
+#plan-body .star .row { margin-top: 14px; }
+#plan-body .star .edit { color: var(--ink); }
+#plan-body .star .plain { margin: 10px 0 0; padding: 6px 0; color: #d9cdf0; }
+#setup-in { margin: 10px 0 14px; padding: 14px; border-radius: 12px; background: #d8f3ee; color: #0b5a50; font-weight: 600; }
+#setup-in .go { margin-top: 10px; }
+#setup-steps { margin: 12px 0; padding-left: 1.3em; }
+#setup-steps li + li { margin-top: 6px; }
+#setup-see > summary { display: none; }
+.quick #setup-see > summary { display: list-item; margin: 6px 0; cursor: pointer; font-size: 14px; color: var(--soft); }
+.quick #setup-see:not([open]) ~ #setup-copy, .quick #setup-see:not([open]) ~ #setup-warn:not(.now) { display: none; }
+#setup-app:not([hidden]) ~ .go { margin-top: 8px; background: var(--line); color: var(--ink); }
+#ten em { padding: 2px 8px; border-radius: 99px; background: var(--hot); color: #fff; font-style: normal; font-size: 13px; font-weight: 600; }
 #hint { position: fixed; left: 0; top: 0; z-index: 5; padding: 6px 11px; border-radius: 9px; background: var(--ink); color: #fff; font-size: 14px; white-space: nowrap; pointer-events: none; }
 #note { position: fixed; left: 50%; bottom: calc(max(18px, env(safe-area-inset-bottom)) + 66px); translate: -50%; padding: 10px 18px; border-radius: 12px; background: var(--paper); font-weight: 600; box-shadow: 0 4px 0 #2b1d4a40; pointer-events: none; }
 #note:empty { display: none; }
@@ -252,6 +278,9 @@ aside :is(#talk-text, #hud-text):focus-visible { outline: 2px solid #5b3fb8; out
   #card[data-tab=chat] { height: 58dvh; max-height: 58dvh; }
   #cams #sound { flex: none; }
   .tag.says { max-width: 180px; }
+  /* Room for a name and the moving dots, no more. */
+  .many .tag.busy:not(:hover, .sel) { display: flex; align-items: center; gap: 3px; padding: 2px 7px; font-size: 12px; }
+  .many .tag.busy:not(:hover, .sel) small { font-size: 0; }
 }
 
 /* Taking a bot off the beach, and the spare key. */

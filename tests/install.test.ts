@@ -1,7 +1,10 @@
 // A brand new copy, the way someone installs it: free storage added, no keys typed in.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { moving, setUp } from '../server/blob-store';
 import { serve, type Service } from '../server/handler';
+import { bringMessage, starMessage } from '../server/setup-message';
+import { botLink, HELPERS, helperWords, type Helper } from '../src/helpers';
 import { findRedis, redisStores } from '../server/redis-store';
 
 const PASS = 'long board 77', T = Date.UTC(2027, 0, 5, 12);
@@ -162,6 +165,22 @@ it('keeps everything when a beach moves to the new storage', async () => {
   expect(now.bots.map((b) => b.name).sort()).toEqual(['Ada', 'Bo', 'Cy']);
 });
 
+it('has a short message for bringing everyone in, with steps anyone may read because nothing private is in them', async () => {
+  const { s } = fresh();
+  Object.assign(s, { ownerKey: 'o'.repeat(32), site: 'mine.vercel.app' });
+  const me = { Authorization: `Bearer ${'o'.repeat(32)}` }, ask = (path: string, init?: RequestInit) => serve(new Request(`https://mine-abc123-team.vercel.app${path}`, init), s);
+  await ask('/api/beach', { method: 'POST', headers: { ...me, Origin: 'https://mine-abc123-team.vercel.app' }, body: JSON.stringify({ do: 'plan', ninety: [{ text: 'Chasing invoices' }], ten: ['Teaching'], why: 'Shop owners' }) });
+  const { bring, key } = await (await ask('/api/beach?setup=all', { headers: me })).json() as { bring: string; key: string };
+  for (const w of ['https://mine.vercel.app/api/checkin', 'secure secret card', 'Chasing invoices']) expect(bring).toContain(w);
+  expect(bring).not.toContain(key);
+  expect(botLink(bring)).not.toBe('');
+  const got = await ask('/api/checkin'), steps = await got.text();
+  expect(got.status).toBe(200);
+  expect(got.headers.get('content-type')).toContain('text/plain');
+  for (const w of ['https://mine.vercel.app/api/checkin', '"status":"hello","bots":[', 'secure secret card']) expect(steps).toContain(w);
+  for (const w of [key, 'Chasing', 'Teaching', 'Shop owners', 'abc123']) expect(steps).not.toContain(w);
+});
+
 it('gives bots the open address, whichever one the owner used', async () => {
   const { s } = fresh();
   Object.assign(s, { ownerKey: 'o'.repeat(32), site: 'mine.vercel.app' });
@@ -175,4 +194,54 @@ it('only trusts the public address on the live copy', () => {
   const env = { KV_REST_API_URL: 'https://db.test', KV_REST_API_TOKEN: 'x'.repeat(40), VERCEL_PROJECT_PRODUCTION_URL: 'mine.vercel.app' };
   expect(setUp({ ...env, VERCEL_ENV: 'production' }).site).toBe('mine.vercel.app');
   expect(setUp({ ...env, VERCEL_ENV: 'preview' }).site).toBeUndefined();
+});
+
+describe('the start page', () => {
+  const steps = readFileSync('public/helper.txt', 'utf8'), readme = readFileSync('README.md', 'utf8');
+  it('gives each helper a message that fits the app and leaves the private parts to the owner', () => {
+    for (const who of Object.keys(HELPERS) as Helper[]) {
+      const w = helperWords(who, 'https://a-rather-long-beach-address-for-this-test.vercel.app');
+      const sent = opened(botLink(w));
+      expect(sent.split(/\s+/)).toEqual(w.trim().split(/\s+/));
+      for (const x of who === 'guide' ? ['/guide.txt', 'my own browser', 'Never ask me for a password', 'free plans', 'add a card'] : ['/helper.txt', 'sign in', 'accept terms', 'password', 'never add a card']) expect(w).toContain(x);
+    }
+  });
+  it('sends everyone to the same install page', () => {
+    const link = /https:\/\/vercel\.com\/new\/clone[^)\s]+/.exec(readme)![0];
+    expect(steps).toContain(link);
+    expect(readFileSync('src/start.ts', 'utf8')).toContain(link);
+  });
+  it('has the guide leave the clicking and the private parts to the owner', () => {
+    const guide = readFileSync('public/guide.txt', 'utf8');
+    expect(guide).toContain(/https:\/\/vercel\.com\/new\/clone[^)\s]+/.exec(readme)![0]);
+    for (const x of ["don't open the setup page in your own browser", 'Never ask for a password', 'one step at a time', 'Free plans only', 'non-commercial', 'leave out passwords']) expect(guide.toLowerCase()).toContain(x.toLowerCase());
+    expect(readFileSync('start.html', 'utf8')).toContain('2. Open the setup page');
+    expect(readme).toContain('/public/guide.txt');
+  });
+  it('tells helpers to stop for sign-ins, terms and money, and to sign out after', () => {
+    for (const x of ['accepting terms', 'Never ask for a password', 'Never add a card', 'non-commercial', 'sign out of Vercel and GitHub']) expect(steps).toContain(x);
+  });
+});
+
+// Grok Bot 1.13.1 drops the whole message when a link breaks one of these rules, and opens with an empty box.
+const opened = (link: string) => {
+  expect(link.length).toBeLessThanOrEqual(2048);
+  const text = new URL(link).searchParams.get('text')!;
+  expect(text.length).toBeLessThanOrEqual(1000);
+  expect(text).not.toMatch(/[\p{Cc}\p{Cf}\p{Cs}\p{Default_Ignorable_Code_Point}]/u);
+  return text;
+};
+it('messages that open in Grok Bot hold nothing it refuses', () => {
+  const bring = opened(botLink(bringMessage('https://bot-beach-example.vercel.app', ['Editing videos', 'Fix\u200b my 👩\u200d💻 site'])));
+  expect(bring).toContain('from this list: "Editing videos" "Fix my 👩💻 site". If none of them fits');
+  expect(bring).toContain('https://bot-beach-example.vercel.app/api/checkin to read');
+  const star = opened(botLink(starMessage({ why: 'Busy owners', ten: ['Teaching'], ninety: [{ text: 'Email' }] as never })));
+  expect(star).toContain('Who I help and why: Busy owners. What I love doing: Teaching. What I want off my plate: Email. Send it');
+  expect(opened(botLink('Hi\r\n\tthere\ud83d'))).toBe('Hi. there');
+});
+it('a message too long for the link gives no link, so it is copied instead', () => {
+  expect(botLink('a'.repeat(1000))).not.toBe('');
+  expect(botLink('a'.repeat(1001))).toBe('');
+  expect(botLink('é'.repeat(400))).toBe('');
+  expect(botLink(' \n ')).toBe('');
 });

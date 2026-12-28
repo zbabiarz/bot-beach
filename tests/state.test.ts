@@ -77,6 +77,6 @@ describe('demo day', () => {
 });
 
 it('knows research from plain work', () => {
-  for (const x of ['Research 3 venues', 'Daily AI news digest from X', 'AI Surfer Connect tag alerts', 'Looking into refunds']) expect(isResearch(x)).toBe(true);
-  for (const x of ['Write the newsletter', 'Set up Beach messages routine', '', undefined]) expect(isResearch(x)).toBe(false);
+  for (const x of ['Research 3 venues', 'Daily surf news digest', 'Brand tag alerts', 'Looking into refunds']) expect(isResearch(x)).toBe(true);
+  for (const x of ['Write the newsletter', 'Set up the morning routine', '', undefined]) expect(isResearch(x)).toBe(false);
 });

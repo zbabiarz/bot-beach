@@ -13,7 +13,7 @@
   if(k%8===0) c.sync(b,now,false);
   c.update(dt,t);
   if(k%5===0){ const ids=[]; for(const s of c.surfers.values()){ if(!isFinite(s.pos.x+s.pos.y+s.pos.z+s.yaw)) out.nan++;
-    if(s.phase==='walk'&&s.activity!=='celebrating'){ since[s.id]??=t; const d=t-since[s.id]; if(d>out.slowest) out.slowest=d; if(d>25) out.stuck.push(s.id+':'+s.spot.id);
+    if(s.phase==='walk'&&s.activity!=='celebrating'){ if(since[s.id]?.to!==s.spot.id) since[s.id]={at:t,to:s.spot.id}; const d=t-since[s.id].at; if(d>out.slowest) out.slowest=d; if(d>25) out.stuck.push(s.id+':'+s.spot.id);
       const dd=Math.min(...L.BLOCKED.map(q=>Math.max(Math.abs(s.pos.x-q.x)-q.w/2,Math.abs(s.pos.z-q.z)-q.d/2))); if(dd<-0.75) out.inside++; }
     else delete since[s.id];
     ids.push(s.phase==='there'&&/^(seat|table)/.test(s.spot.id)?'chair'+s.spot.x+','+s.spot.z:s.spot.id); if(s.phase==='there') out.reach[s.activity+'/'+s.spot.pose]=(out.reach[s.activity+'/'+s.spot.pose]||0)+1; }

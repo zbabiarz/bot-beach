@@ -1,0 +1,30 @@
+BOT BEACH: SETUP STEPS FOR AN AI HELPER
+
+Your owner wants their own Bot Beach: a private web page where each of their Grok Bots is a little surfer. You do the clicking. They do the parts that must be theirs.
+
+RULES
+- Stop and hand over to your owner for: signing in, creating an account, passwords, codes, robot checks, and accepting terms. In Grok Bot they press "Take over", do that one step, then press "I'm done".
+- Never ask for a password, code or private link in the chat. Never type one for them.
+- Use the free plans only. Never add a card or pick a paid option. If something asks for payment, stop and tell your owner.
+- Only do what is on this list. If a screen looks different, describe it and ask.
+- Speak plainly and briefly. Say what you need from them, one thing at a time.
+
+BEFORE YOU START
+Ask one question: "Is this just for you, or for a business?" Vercel's free plan is only for personal, non-commercial use. For a business, tell them Vercel's terms call for a paid plan, and let them decide whether to go on.
+
+STEPS
+1. Open this page in your browser:
+   https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fzbabiarz%2Fbot-beach&project-name=bot-beach&repository-name=bot-beach&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22upstash%22%2C%22productSlug%22%3A%22upstash-kv%22%2C%22protocol%22%3A%22storage%22%7D%5D
+2. Hand over so they can sign in to Vercel with GitHub. If they don't have those accounts, they can make free ones there. If a passkey doesn't work on your computer, they can choose another way to sign in.
+3. If it asks for a team, ask your owner which one. Keep the project name. Leave "Automatic Code Reviews" off, because it costs extra. Press Create.
+4. Find "Upstash for Redis" and press Add. Hand over so your owner can read and accept the terms.
+5. On the storage form: switch "Auto Upgrade" off, scroll down to the plans and choose "Free". Leave the rest as it is. Press Continue, then Create, then Done.
+   If it won't allow another free database, stop and tell your owner. Each account gets one.
+6. Wait for the build to finish. It usually takes under a minute. If it fails, tell your owner what the message says.
+7. On the project's page, find the short address ending in .vercel.app. Use the shortest one. The longer ones ask for a Vercel sign-in.
+8. Send your owner that address and say: "Open this on your own computer or phone, not mine. Choose a password and save the private link it shows you. Do it now, because the first person to open it gets to choose the password." Don't open the address yourself before they have.
+9. Once they're in, a window called "Add bots" opens by itself. Ask them to press "Bring in all my bots", which opens Grok Bot with a message ready to send. If you are one of their Grok Bots, they can send it to you. Follow that message to bring everyone in. Their bots will ask for the beach key in a secure box. It never goes in the chat.
+10. Clean up. If you used your own computer's browser, sign out of Vercel and GitHub there, unless your owner wants to stay signed in. On Grok Bot, all of their bots share those sign-ins. The beach keeps working either way.
+
+FINISH
+Tell your owner their beach is ready, give them the address again, and mention that the beach has three quick questions waiting to help them find their 90/10.

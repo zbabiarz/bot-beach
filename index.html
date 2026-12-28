@@ -115,12 +115,19 @@
   <dialog id="setup" class="box" aria-labelledby="setup-title">
     <button class="x" type="button" id="setup-x" aria-label="Close">×</button>
     <h2 id="setup-title">Add bots</h2>
+    <div id="setup-in" role="status" hidden><p id="setup-who"></p><button class="go" id="setup-next" type="button"></button></div>
     <div id="setup-ways" role="group" aria-label="How many bots">
       <button type="button" data-way="all" aria-pressed="true">All my bots</button>
       <button type="button" data-way="add" aria-pressed="false">Just one</button>
     </div>
     <p id="setup-text-intro">Copy this message and send it to your bot. Its surfer walks onto the sand when it says hello.</p>
-    <textarea id="setup-text" readonly rows="9" aria-label="Message for your bot"></textarea>
+    <a class="go" id="setup-app" hidden>Open in Grok Bot</a>
+    <ol id="setup-steps" hidden>
+      <li>Press the button. Your key gets copied too. If your browser asks, press Open.</li>
+      <li>In Grok Bot, press Confirm, then send.</li>
+      <li>When it opens a secure box for your key, paste. Never paste it in the chat.</li>
+    </ol>
+    <details id="setup-see" open><summary>No message in Grok Bot? Copy it here</summary><textarea id="setup-text" readonly rows="9" aria-label="Message for your bot"></textarea></details>
     <p class="warn" id="setup-warn">It holds a private key, so only send it to your own bots.</p>
     <button class="go" id="setup-copy" type="button">Copy message</button>
     <button class="plain" id="setup-key" type="button" hidden>Copy just the key</button>

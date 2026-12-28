@@ -30,4 +30,5 @@ function localService(): Plugin {
     },
   };
 }
-export default defineConfig({ plugins: [localService()] });
+/** The demo file is just the beach. The website also has the start page. */
+export default defineConfig(({ mode }) => ({ plugins: [localService()], build: { rollupOptions: { input: mode === 'single' ? ['index.html'] : ['index.html', 'start.html'] } } }));

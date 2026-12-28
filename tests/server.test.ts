@@ -6,6 +6,7 @@ import { serve, type Service, type Store } from '../server/handler';
 import type { Beach, Message } from '../src/state';
 import { WEEK, week } from '../src/ninety';
 import { rounds } from '../src/huddle';
+import { botLink } from '../src/helpers';
 import { stateLine } from '../src/talk';
 
 const BOT = 'b'.repeat(32), OWNER = 'o'.repeat(32), T = Date.UTC(2027, 0, 5, 12), PASS = 'long board 77';
@@ -343,6 +344,59 @@ describe('the 90/10', () => {
     const b = await p.see();
     expect(tally(b)).toEqual({ helped: 1, items: [['Video work', 1], ['New', 0]], other: [], unsorted: ['Receipts'] });
     expect(b.plan!.ninety[1].id).not.toBe('made-up');
+  });
+  it('keeps the why, and an older page saving its lists never wipes it or the North Star', async () => {
+    const p = await setup();
+    await p.call('/api/beach', { ...lists, why: ' Shop  owners.\nI grew up in one. ' }, owner);
+    await p.call('/api/beach', { do: 'star', text: 'I help shops.' }, owner);
+    await p.call('/api/beach', lists, owner);
+    expect((await p.see()).plan).toMatchObject({ why: 'Shop owners. I grew up in one.', star: 'I help shops.' });
+    await p.call('/api/beach', { ...lists, why: '' }, owner);
+    expect((await p.see()).plan).not.toHaveProperty('why');
+    expect((await p.see()).plan!.star).toBe('I help shops.');
+  });
+  it('lets a bot suggest a North Star, but only the owner can make it real', async () => {
+    const p = await setup(), say = (text?: string, who = 'Kai') => p.call('/api/checkin', { bot: who, status: 'north_star', text }, bot);
+    expect((await say('I help.')).status).toBe(400);
+    await p.did('Hi');
+    expect((await say('')).status).toBe(400);
+    expect((await say('I help people. '.repeat(60))).status).toBe(200);
+    let plan = (await p.see()).plan!;
+    expect(plan).not.toHaveProperty('star');
+    expect(plan.idea).toMatchObject({ bot: 'Kai' });
+    expect(plan.idea!.text.length).toBeLessThanOrEqual(300);
+    // A bot's key can't approve it.
+    expect((await p.call('/api/beach', { do: 'star', text: 'x' }, bot)).status).toBe(401);
+    await p.call('/api/beach', { do: 'star', text: 'Mine.' }, owner);
+    plan = (await p.see()).plan!;
+    expect(plan.star).toBe('Mine.');
+    expect(plan).not.toHaveProperty('idea');
+    await say('Theirs.');
+    expect((await p.see()).plan).toMatchObject({ star: 'Mine.', idea: { text: 'Theirs.' } });
+    await p.call('/api/beach', { do: 'star' }, owner);
+    plan = (await p.see()).plan!;
+    expect(plan.star).toBe('Mine.');
+    expect(plan).not.toHaveProperty('idea');
+    await p.call('/api/beach', { do: 'star', text: ' ' }, owner);
+    expect((await p.see()).plan).not.toHaveProperty('star');
+  });
+  it('needs a 90/10 before a North Star', async () => {
+    const p = place();
+    expect((await p.call('/api/beach', { do: 'star', text: 'x' }, owner)).status).toBe(400);
+    await p.call('/api/checkin', { bot: 'Kai', status: 'hello' }, bot);
+    expect((await p.call('/api/checkin', { bot: 'Kai', status: 'north_star', text: 'x' }, bot)).status).toBe(400);
+    expect((await p.call('/api/beach?setup', undefined, owner)).json.star).toBe('');
+  });
+  it("asks a bot with the owner's own answers, holds no key, and fits in the Grok Bot app", async () => {
+    const p = await setup(), long = (c: string, n: number) => Array.from({ length: 8 }, (_, i) => `${c}${i} `.padEnd(n, c));
+    await p.call('/api/beach', { ...lists, why: 'Shop owners' }, owner);
+    const { star } = (await p.call('/api/beach?setup=star', undefined, owner)).json;
+    for (const w of ['Shop owners', 'Teaching', 'Editing videos', '"status":"north_star"']) expect(star).toContain(w);
+    expect(star).not.toContain(BOT);
+    expect(botLink(star)).toMatch(/^grokbot:\/\/app\/v1\/prompt\?text=/);
+    // Very long answers don't fit. Then there is only the copy button, never a cut-off message.
+    await p.call('/api/beach', { do: 'plan', ninety: long('a', 80).map((text) => ({ text })), ten: long('b', 80), why: 'w'.repeat(300) }, owner);
+    expect(botLink((await p.call('/api/beach?setup=star', undefined, owner)).json.star)).toBe('');
   });
   it('forgets a job after 7 days, but a busy routine never pushes out a rare one', async () => {
     const p = await setup();

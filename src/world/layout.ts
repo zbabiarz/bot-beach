@@ -35,6 +35,24 @@ export const BLOCKED: Box[] = [
   { x: MUSIC.x, z: MUSIC.z, w: 1.6, d: 0.8 },
 ];
 
+/** How much of the beach a crew gets: how far to each side, how near the camera, and how far back the camera stands. */
+export interface Room { side: number; front: number; back: number; /** How wide the view is, this far from the water. */ view: (z: number) => number }
+type Size = [most: number, side: number, front: number, back: number];
+const WIDE: Size[] = [[10, 13, 8, 1], [24, 20.5, 12.2, 1.32], [Infinity, 26, 15.2, 1.5]];
+/** A phone is tall, so a big crew spreads toward you instead of off the sides. */
+const TALL: Size[] = [[10, 13, 8, 1], [24, 11, 24.5, 1.08], [Infinity, 13, 30.5, 1.3]];
+export function roomFor(bots: number, aspect: number): Room {
+  const tall = aspect < 1, [, side, front, back] = (tall ? TALL : WIDE).find(([most]) => bots <= most)!;
+  const eye = 26.4 * back * (tall ? 1.6 : 1) - 1, slope = Math.tan(((tall ? 60 : 42) * Math.PI) / 360) * aspect * 0.9;
+  return { side, front, back, view: (z) => (eye - z) * slope };
+}
+
+/** Palms at the far ends, only there when the beach opens up: x, z, height, lean, seed, and the side it needs. */
+export const FAR_PALMS = [[-23.4, -1.6, 7.2, 0.28, 23, 20], [23.6, -2, 7, -0.3, 29, 20], [-28.4, 4.4, 6.6, 0.2, 31, 26], [28.6, 3.6, 6.8, -0.24, 37, 26]] as const;
+/** Trunks, rocks, bushes and boards that stand at the edges (see scenery.ts), so nobody lies down in one. */
+const EDGES: [number, number][] = [[-13.8, -1.2], [14.2, -1.6], [-15.8, 7.2], [16.4, 5.6], [-14.6, 3.6], [14.6, 7.6], [15.3, 8.6], [-15.2, 4.8], [13.8, -4.6], [-14.4, 10], [14.6, 9.6], [13.6, 6.2], [-13.2, -2.4], [11.2, -4.3], [13.2, -4.3], ...FAR_PALMS.map(([x, z]): [number, number] => [x, z])];
+BLOCKED.push(...EDGES.map(([x, z]) => ({ x, z, w: 1.4, d: 1.4 })));
+
 const spot = (id: string, x: number, z: number, face: number, pose: PoseName, seat: number, from: P, desk?: number): Spot => ({ id, x, z, face, pose, seat, from, desk });
 
 export const SPOTS: Record<'work' | 'needs' | 'nap' | 'surf' | 'volley' | 'chill' | 'gym' | 'dance' | 'drink', Spot[]> = {
@@ -65,12 +83,28 @@ export const SPOTS: Record<'work' | 'needs' | 'nap' | 'surf' | 'volley' | 'chill
 /** The same chairs, for a huddle. Seats facing the camera fill first. */
 export const SEATS: Spot[] = SPOTS.work.filter((s) => s.id.startsWith('table')).map((s, i) => ({ ...s, id: `seat${i}`, pose: 'huddle' }));
 
-/** Extra sand spots for a big crew, once the good seats are taken. */
-export function sandSpot(n: number, pose: PoseName): Spot {
-  const rows: Record<string, [number, number]> = { wave: [10.6, 1.9], nap: [11.2, 2.2] };
-  const [z0, gap] = rows[pose] ?? [3.6, 2];
-  const perRow = 11, col = n % perRow, row = Math.floor(n / perRow);
-  const x = (Math.ceil(col / 2) * (col % 2 ? -1 : 1)) * gap + (row % 2 ? gap / 2 : 0);
-  const z = Math.min(12.3, z0 + row * 1.5);
-  return { id: `sand-${pose}-${n}`, x, z, face: 0, pose, seat: 0, from: { x, z }, desk: pose === 'type' ? 0.36 : undefined };
-}
+/** Open sand for lying, sitting or working, an easy step from everything else. Nearest the middle first. */
+export const SAND: P[] = (() => {
+  const out: P[] = [], near = (p: P, q: P, d: number) => Math.hypot(p.x - q.x, p.z - q.z) < d;
+  const used = Object.values(SPOTS).flat().filter((s) => s.pose !== 'surf' && s.pose !== 'wave');
+  for (let row = 0; row < 12; row++) for (let col = -8; col <= 8; col++) {
+    // Nudged off the grid a little, so it looks like people chose their own place.
+    const p = { x: col * 3.5 + (row % 2 ? 1.75 : 0) + Math.sin(row * 5.1 + col * 2.3) * 0.35, z: -3.4 + row * 3 + Math.sin(row * 1.7 + col * 3.9) * 0.3 };
+    if (Math.abs(p.x) > 26) continue;
+    // This stretch is for bots waving at their owner.
+    if (Math.abs(p.x) < 6.4 && p.z > 8 && p.z < 11) continue;
+    if (BLOCKED.some((b) => Math.abs(p.x - b.x) < b.w / 2 + 0.8 && Math.abs(p.z - b.z) < b.d / 2 + 1.1)) continue;
+    if (used.some((q) => near(p, q, 2.4) || near(p, q.from, 1.6))) continue;
+    out.push(p);
+  }
+  return out.sort((a, b) => Math.abs(a.x) - Math.abs(b.x));
+})();
+export const sandSpot = (n: number, pose: PoseName): Spot => {
+  const { x, z } = SAND[n];
+  return { id: `sand${n}`, x, z, face: -x * 0.022, pose, seat: pose === 'chill' ? 0.06 : 0, from: { x, z }, desk: pose === 'type' ? 0.36 : undefined };
+};
+/** Last resort when every place is taken: anywhere to stand and wave, side by side. */
+export const waveSpot = (n: number): Spot => {
+  const x = (n % 2 ? -1 : 1) * Math.ceil((n % 11) / 2) * 1.9 + (Math.floor(n / 11) % 2 ? 0.95 : 0), z = Math.min(16.4, 10.8 + Math.floor(n / 11) * 1.3);
+  return { id: `wave${n}`, x, z, face: 0, pose: 'wave', seat: 0, from: { x, z } };
+};

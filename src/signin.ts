@@ -7,6 +7,8 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 export async function comeIn(): Promise<boolean> {
   // The saved demo file has no service behind it.
   if (!location.protocol.startsWith('http')) return false;
+  // The start page links here for a look around before setting anything up.
+  if (new URLSearchParams(location.search).has('demo')) return false;
   let key = linkKey(), state: { set: boolean; in: boolean; fresh?: true; storage?: false };
   try { state = await ask('/api/door'); } catch {
     $('demo').textContent = "Can't reach your bots. Refresh to try again. (These are pretend.)";

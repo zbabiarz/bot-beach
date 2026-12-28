@@ -5,7 +5,7 @@ import { makeGym } from './gym';
 import { boombox } from './props';
 import { rng } from './kit';
 import { bush, palm } from './plants';
-import { DECK_TOP, GYM, NET, SPOTS, TABLE, TIKI, UMBRELLA } from './layout';
+import { DECK_TOP, FAR_PALMS, GYM, NET, SAND, SPOTS, TABLE, TIKI, UMBRELLA } from './layout';
 
 const mat = (color: string, roughness = 0.75) => new THREE.MeshStandardMaterial({ color, roughness });
 const M = {
@@ -147,15 +147,42 @@ function umbrella() {
   all.add(o);
   const towels = [...SPOTS.nap.map((s) => ({ ...s, z: s.z })), ...SPOTS.chill];
   const paint = ['#2ec4b6', '#ffb627', '#ff7aa8', '#5bb8ff', '#ffd166'];
-  towels.forEach((s, i) => {
-    const t = new THREE.Group();
-    add(t, box(1.15, 0.05, 2.2), mat(paint[i], 0.95), 0, 0.09, 0.25);
-    for (const z of [-0.65, 1.15]) add(t, box(1.16, 0.055, 0.16), M.white, 0, 0.09, z);
-    t.position.set(s.x, sandHeight(s.x, s.z), s.z);
-    t.rotation.y = s.face;
-    all.add(t);
-  });
+  towels.forEach((s, i) => all.add(towel(s, paint[i])));
   return all;
+}
+
+function towel(s: { x: number; z: number; face: number }, color: string) {
+  const t = new THREE.Group();
+  add(t, box(1.15, 0.05, 2.2), mat(color, 0.95), 0, 0.09, 0.25);
+  for (const z of [-0.65, 1.15]) add(t, box(1.16, 0.055, 0.16), M.white, 0, 0.09, z);
+  t.position.set(s.x, sandHeight(s.x, s.z), s.z);
+  t.rotation.y = s.face;
+  return t;
+}
+
+/** What a bigger crew adds: a towel under anyone on open sand, and palms further along. */
+export function makeMore() {
+  const group = new THREE.Group(), towels = new Map<string, THREE.Object3D>(), paint = ['#5bb8ff', '#ffd166', '#ff7aa8', '#2ec4b6', '#ff9f5a', '#b28dff'];
+  const palms = FAR_PALMS.map(([x, z, h, lean, seed, side]) => {
+    const p = palm(h, lean, seed);
+    p.position.set(x, sandHeight(x, z), z);
+    p.userData.side = side;
+    group.add(p);
+    return p;
+  });
+  return {
+    group,
+    /** `taken` holds the ids of the sand spots in use. */
+    show(taken: Set<string>, side: number) {
+      for (const p of palms) p.visible = side >= p.userData.side;
+      for (const id of taken) if (!towels.has(id)) {
+        const n = +id.slice(4), { x, z } = SAND[n], t = towel({ x, z, face: -x * 0.022 }, paint[n % paint.length]);
+        towels.set(id, t);
+        group.add(t);
+      }
+      for (const [id, t] of towels) t.visible = taken.has(id);
+    },
+  };
 }
 
 function net() {

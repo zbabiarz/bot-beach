@@ -2,8 +2,8 @@
 import type { Beach, Message } from '../src/state.js';
 import { botId, checkIn, checkInAll, nameOf, pack, setLook, tidy, unpack, type Result } from './checkin.js';
 import { countGuess, crewKey, forgetGuesses, hide, hookAllowed, lockWith, newBack, newDoor, noCookie, oneKey, opens, reveal, same, sessionCookie, sha, signedIn, spareKey, whichKey, type Door } from './door.js';
-import { PlanError, setFelt, setPlan, sortJob } from '../src/ninety.js';
-import { everyoneMessage, messagingMessage, newKeyMessage, skillsMessage, sortingMessage, setupMessage } from './setup-message.js';
+import { PlanError, setFelt, setPlan, setStar, sortJob } from '../src/ninety.js';
+import { bringMessage, everyoneMessage, messagingMessage, newKeyMessage, skillsMessage, sortingMessage, starMessage, setupMessage } from './setup-message.js';
 
 export interface Store {
   /** No tag means it was found somewhere else and has never been saved here. */
@@ -130,17 +130,19 @@ async function door(req: Request, s: Service, now: number) {
   return reply(200, { ok: true }, { 'Set-Cookie': sessionCookie(after, key, now) });
 }
 
+// Vercel's longer addresses ask for a Vercel sign-in, which a bot can't do. Messages always carry the open one.
+const openAt = (url: URL, s: Service) => (s.site && url.hostname.endsWith('.vercel.app') ? `https://${s.site}` : url.origin);
+
 async function look(req: Request, s: Service, now: number) {
   const url = new URL(req.url), looking = req.method === 'GET' && !url.searchParams.has('setup');
   // Asked for together, so both come back in one trip.
   const [{ door, key, tag }, beachTag] = await Promise.all([owner(req, s, now), looking && s.beach.tag ? s.beach.tag() : undefined]);
   if (req.method === 'GET') {
     if (!looking) {
-      const items = openBeach((await s.beach.read())?.text ?? null).plan?.ninety.map((x) => x.text) ?? [], crew = crewKey(door, key, s.botKey) ?? '';
+      const plan = openBeach((await s.beach.read())?.text ?? null).plan, items = plan?.ninety.map((x) => x.text) ?? [], crew = crewKey(door, key, s.botKey) ?? '';
       const one = url.searchParams.get('setup') === 'add' ? oneKey(Object.entries(door.keys ?? {}).find(([, k]) => !k.id)?.[0] ?? (await changeDoor(s, spareKey)), key) : crew;
-      // Vercel's longer addresses ask for a Vercel sign-in, which a bot can't do. Messages always carry the open one.
-      const at = s.site && url.hostname.endsWith('.vercel.app') ? `https://${s.site}` : url.origin;
-      return reply(200, { key: one, message: setupMessage(at, one, items), all: everyoneMessage(at, items), rekey: newKeyMessage(), messaging: messagingMessage(at), skills: skillsMessage(), sorting: sortingMessage(items) });
+      const at = openAt(url, s);
+      return reply(200, { key: one, message: setupMessage(at, one, items), all: everyoneMessage(at, items), bring: bringMessage(at, items), rekey: newKeyMessage(), messaging: messagingMessage(at), skills: skillsMessage(), sorting: sortingMessage(items), star: starMessage(plan) });
     }
     const have = url.searchParams.get('have'), mark = (b: string | null | undefined) => sha(`${b ?? ''}|${tag ?? ''}`).toString('base64url').slice(0, 16);
     if (have && s.beach.tag && have === mark(beachTag)) return reply(200, { now, version: s.version, same: true });
@@ -172,6 +174,7 @@ async function look(req: Request, s: Service, now: number) {
   }
   else if (m.do === 'plan') await changeBeach(s, (b) => { b.plan = setPlan(b.plan, m, now); });
   else if (m.do === 'sort') await changeBeach(s, (b) => { b.plan = sortJob(b.plan, m); });
+  else if (m.do === 'star') await changeBeach(s, (b) => { b.plan = setStar(b.plan, m); });
   else if (m.do === 'felt') await changeBeach(s, (b) => { b.plan = setFelt(b.plan, m, now); });
   else await changeBeach(s, (b) => orStop(setLook(b, m)));
   return reply(200, { ok: true });
@@ -255,6 +258,8 @@ async function arrive(req: Request, s: Service, now: number) {
 export async function serve(req: Request, s: Service): Promise<Response> {
   const now = (s.now ?? Date.now)(), path = new URL(req.url).pathname, at = `${req.method} ${path}`;
   try {
+    // The steps for bringing everyone in. The same for every beach: no key, no names and nothing the owner wrote.
+    if (at === 'GET /api/checkin') return new Response(everyoneMessage(openAt(new URL(req.url), s)), { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', 'X-Content-Type-Options': 'nosniff' } });
     if (at === 'POST /api/checkin') {
       return await arrive(req, s, now);
     }

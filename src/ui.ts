@@ -4,6 +4,7 @@ import { Talk, waiting, type TalkTo } from './talk';
 import { chime } from './sound';
 import { PLAYS, type Play } from './world/props';
 import { SHAPES, type Shape, activityOf, isResearch, ago, aroundTime, doneToday, isQuiet, score, type Beach, type Bot } from './state';
+import { botLink } from './helpers';
 
 const $ = (id: string) => document.getElementById(id)!;
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = '', ...kids: Node[]) {
@@ -153,7 +154,7 @@ export class UI {
     t.style.visibility = at ? 'visible' : 'hidden';
     if (!at) return;
     // Measuring is slow, so only do it when the words or the screen change.
-    const said = `${t.className}${t.textContent}${innerWidth}`;
+    const said = `${t.className}${t.textContent}${innerWidth}${document.body.className}`;
     let m = this.sizes.get(id);
     if (m?.said !== said) this.sizes.set(id, (m = { said, w: t.offsetWidth, h: t.offsetHeight }));
     // Keep a sign whole while its surfer is near the edge of a narrow screen.
@@ -292,28 +293,37 @@ export class UI {
   }
 }
 
-type SetupKind = 'rekey' | 'all' | 'add' | 'skills' | 'sorting';
+type SetupKind = 'rekey' | 'all' | 'add' | 'skills' | 'sorting' | 'star';
 const SETUP: Record<SetupKind, [string, string]> = {
   rekey: ['New key ready', 'The old key no longer works. Copy this and send it to each bot that used it. It asks for the new key in a secure box.'],
   all: ['Add bots', 'Copy this and send it to one of your bots, like your main one. It brings in all the others.'],
   add: ['Add bots', 'Copy this message and send it to your bot. Its surfer walks onto the sand when it says hello.'],
   skills: ['Share its skills', 'Copy this and send it to the bot in Grokbot. Its skills show up here with what each one does, and each one adds weight to its bar at the gym.'],
   sorting: ['Let my bots sort their own', "Copy this and send it to each of your bots in Grokbot. From then on they say which of your things a job helped with. If you change your list, send it again."],
+  star: ['Have a bot write it', 'Send this to a bot that already knows you. It turns your answers into a North Star, and you approve it here before it counts.'],
 };
 /** The "Add bots" window. `load` fetches the message only when it is opened. */
-export function setupAddBot(load: (kind: SetupKind) => Promise<{ words: string; key?: string }>, change: () => Promise<void>) {
+export function setupAddBot(load: (kind: SetupKind) => Promise<{ words: string; short?: string; key?: string }>, change: () => Promise<void>) {
   const box = $('setup') as HTMLDialogElement, text = $('setup-text') as HTMLTextAreaElement, copy = $('setup-copy') as HTMLButtonElement, only = $('setup-key') as HTMLButtonElement;
+  const app = $('setup-app') as HTMLAnchorElement, steps = $('setup-steps'), see = $('setup-see') as HTMLDetailsElement;
   const ways = $('setup-ways'), warn = $('setup-warn'), renew = $('setup-new') as HTMLButtonElement;
   let key = '', turn = 0;
   const open = async (kind: SetupKind) => {
     const [title, intro] = SETUP[kind];
     $('setup-title').textContent = title;
     $('setup-text-intro').textContent = intro;
+    box.dataset.kind = kind;
+    app.hidden = steps.hidden = true;
+    app.textContent = 'Open in Grok Bot';
+    see.open = true;
+    box.classList.remove('quick');
+    warn.classList.remove('now');
     const mine = ++turn, adding = kind === 'all' || kind === 'add';
     ways.hidden = !adding;
     for (const b of ways.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.way === kind));
     warn.hidden = !adding && kind !== 'rekey';
     renew.hidden = kind !== 'all';
+    $('setup-in').hidden = true;
     renew.textContent = 'Change this key';
     renew.dataset.sure = '';
     warn.textContent = kind !== 'add' ? 'Your bot will open a secure box and ask for your key. Press "Copy just the key" and paste it there.' : 'It holds a key made for one bot. For another bot, open this again and copy a new message.';
@@ -332,6 +342,16 @@ export function setupAddBot(load: (kind: SetupKind) => Promise<{ words: string; 
       text.scrollTop = 0;
       copy.disabled = false;
       only.hidden = !key;
+      // Short messages can open in the Grok Bot app, ready to send.
+      const link = got.short ? botLink(got.short) : '';
+      if (!link) return;
+      app.href = link;
+      app.hidden = false;
+      if (kind !== 'all') return;
+      $('setup-text-intro').textContent = 'One bot brings in all the others.';
+      app.textContent = 'Bring in all my bots';
+      box.classList.add('quick');
+      steps.hidden = see.open = false;
     } catch { if (mine === turn) text.value = 'Could not load the message. Close this and try again.'; }
   };
   $('add').hidden = false;
@@ -339,6 +359,7 @@ export function setupAddBot(load: (kind: SetupKind) => Promise<{ words: string; 
   for (const b of ways.querySelectorAll('button')) b.onclick = () => void open(b.dataset.way as SetupKind);
   // The first press says what will happen. The second does it.
   renew.onclick = async () => {
+    warn.classList.add('now');
     if (!renew.dataset.sure) {
       renew.dataset.sure = '1';
       warn.textContent = "Every bot using this key stops showing up until you give it the new one. Do this if the key got out.";
@@ -349,6 +370,11 @@ export function setupAddBot(load: (kind: SetupKind) => Promise<{ words: string; 
     try { await change(); await open('rekey'); } catch (e) { warn.textContent = (e as Error).message; } finally { renew.disabled = false; }
   };
   $('setup-x').onclick = () => box.close();
+  // The key is copied on the way out, so it only has to be pasted into the bot's secure box.
+  app.onclick = () => {
+    if (box.dataset.kind !== 'all' || !key) return;
+    navigator.clipboard.writeText(key).then(() => { app.textContent = 'Key copied. Now go to Grok Bot'; }, () => { warn.classList.add('now'); warn.textContent = 'Your key could not be copied. Press "Copy just the key" when your bot asks for it.'; });
+  };
   copy.onclick = async () => {
     try { await navigator.clipboard.writeText(text.value); copy.textContent = 'Copied!'; }
     catch { text.select(); copy.textContent = 'Press Copy on your keyboard'; }
@@ -359,5 +385,23 @@ export function setupAddBot(load: (kind: SetupKind) => Promise<{ words: string; 
     catch { text.value = key; text.select(); only.textContent = 'Press Copy on your keyboard'; }
   };
   return (kind: SetupKind) => void open(kind);
+}
+/** Closes the window a North Star was asked for in, if it's still open. */
+export function starArrived() {
+  const box = $('setup') as HTMLDialogElement;
+  if (!box.open || box.dataset.kind !== 'star') return false;
+  box.close();
+  return true;
+}
+/** Says who just walked on, while the window with the message is still open. */
+export function showArrivals(names: string[], next: (() => void) | null) {
+  const box = $('setup') as HTMLDialogElement, go = $('setup-next');
+  if (!box.open) return;
+  const list = names.length > 3 ? `${names.slice(0, 2).join(', ')} and ${names.length - 2} more` : names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0];
+  $('setup-in').hidden = false;
+  put($('setup-who'), `${list} ${names.length > 1 ? 'are' : 'is'} on the beach!`);
+  go.textContent = next ? 'Next: find my 90/10 (2 minutes)' : 'Show me';
+  go.onclick = () => { box.close(); next?.(); };
+  box.scrollTop = 0;
 }
 export const setBanner = (t: string) => { const d = $('demo'); d.hidden = !t; put(d, t); };

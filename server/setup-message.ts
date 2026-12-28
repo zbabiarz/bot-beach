@@ -1,3 +1,5 @@
+import type { Plan } from '../src/ninety.js';
+
 /** Asks for each skill with its story. No apostrophes, because the check-in is sent inside single quotes. */
 const SKILL_SHAPE = `Each one looks like {"name":"Email drafts","does":"Writes replies in your voice, ready for you to check","how":["Reads the whole thread","Writes a short reply","Leaves it in drafts for your OK"],"ask":"Draft replies to my unread emails"}: "name" is 1 to 3 plain words, "does" is one plain sentence, "how" is 2 to 4 short steps, and "ask" is something I could say to you to use it. Don't use apostrophes in them, because they break the command.`;
 
@@ -48,6 +50,15 @@ curl -sS -X POST ${origin}/api/checkin -H "Authorization: Bearer THE SAVED BEACH
 When you're done, tell me which bots are on the beach and which ones had trouble. Don't start any other work because of this.`;
 }
 
+/** The same request, short enough to open in the Grok Bot app. The steps are read from the beach itself. Holds no key. */
+export function bringMessage(origin: string, ninety: string[] = []): string {
+  return `Please bring all of my own bots onto my private beach page, yourself included, so I don't have to set them up one by one. Each bot shows up there as a little surfer.
+
+Open ${origin}/api/checkin to read the steps, then follow them. That address is my own page.
+
+When you need my beach key, ask me with the secure secret card. Never write the key in a chat.${ninety.length ? `\n\nAdd this to the skill you save:\n${sortingRule(ninety)}` : ''}`;
+}
+
 const sortingRule = (ninety: string[]) => `What I want off my plate: when a job you finished really helped with one of these, add "for" to that finished message, copied exactly from this list:
 ${ninety.map((t) => `- ${t}`).join('\n')}
 If none of them fits, leave "for" out. Don't guess, and don't start any new jobs because of this list.`;
@@ -64,6 +75,17 @@ export function sortingMessage(ninety: string[]): string {
 ${sortingRule(ninety)}
 
 There's nothing to send right now. Just tell me you've got it.` : '';
+}
+
+/** Asks one bot to put the owner's own answers into a North Star. Holds no key, and is short enough to open in the Grok Bot app. */
+export function starMessage(plan: Pick<Plan, 'ninety' | 'ten' | 'why'> | undefined): string {
+  if (!plan) return '';
+  const some = (list: string[]) => list.slice(0, 4).join('; ');
+  return `Please help me write my North Star: one or two short, plain sentences saying who I help, why it matters to me and what I want more time for. Write it as me, starting with "I". Use only my answers and don't make anything up.
+${plan.why ? `\nWho I help and why: ${plan.why}` : ''}${plan.ten.length ? `\nWhat I love doing: ${some(plan.ten)}` : ''}
+What I want off my plate: ${some(plan.ninety.map((x) => x.text))}
+
+Send it to my beach page the way you already check in, with "status":"north_star" and your words in "text" instead of "job". Then tell me, so I can approve it there.`;
 }
 
 /** For a bot already on the beach whose skills are missing or not explained yet. Holds no key. */

@@ -1,11 +1,11 @@
 // Turns one check-in message from a bot into beach events. Pure and strict:
 // only the fields below are ever kept, cut to a short length.
-import { namedItem } from '../src/ninety.js';
+import { namedItem, PlanError, suggestStar } from '../src/ninety.js';
 import { applyEvent, SHAPES, type Beach, type Bot, type BeachEvent, type SkillInfo } from '../src/state.js';
 
 const COLORS = ['#ff7a1a', '#7b45e0', '#10ab9c', '#f02c86', '#2f7df2', '#35b34a', '#ee3345', '#e5a713'];
 const MAX_BOTS = 60, DAY = 86_400_000;
-export const STATUSES = ['hello', 'started', 'finished', 'needs_you', 'reply'] as const;
+export const STATUSES = ['hello', 'started', 'finished', 'needs_you', 'reply', 'north_star'] as const;
 
 const text = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, max) : '');
 /** Longer writing: keeps line breaks, drops other control characters. */
@@ -46,6 +46,13 @@ export function checkIn(beach: Beach, raw: unknown, now: number): Result {
     if (bot.chat?.some((c) => c.from === 'bot' && c.text === said && c.to === asked?.id && now - c.at < 10 * 60_000)) return { ok: true };
     if (asked) asked.state = 'answered';
     bot.chat = [...(bot.chat ?? []), { id: `r${now}-${bot.chat?.length ?? 0}`, from: 'bot' as const, text: said, at: now, ...(asked ? { to: asked.id } : {}) }].slice(-40);
+    return { ok: true };
+  }
+  if (status === 'north_star') {
+    const bot = beach.get(id);
+    if (!bot) return { ok: false, error: 'Say hello first.' };
+    try { beach.plan = suggestStar(beach.plan, bot.name, m.text); } catch (e) { if (e instanceof PlanError) return { ok: false, error: e.message }; throw e; }
+    bot.lastSeen = Math.max(bot.lastSeen, now);
     return { ok: true };
   }
   if (status !== 'hello' && !job) return { ok: false, error: 'Missing "job": a few plain words.' };

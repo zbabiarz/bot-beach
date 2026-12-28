@@ -2,7 +2,7 @@
 export interface P { x: number; z: number }
 export interface Box { x: number; z: number; w: number; d: number }
 
-const CELL = 0.5, X0 = -15, Z0 = -5.5, COLS = 61, ROWS = 37;
+const CELL = 0.5, X0 = -29, Z0 = -5.5, COLS = 117, ROWS = 77;
 const at = (c: number, r: number): P => ({ x: X0 + c * CELL, z: Z0 + r * CELL });
 const clampI = (v: number, n: number) => Math.max(0, Math.min(n - 1, Math.round(v)));
 

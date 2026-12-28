@@ -13,11 +13,17 @@ export interface Plan {
   sorted: [string, string][];
   /** Weekly answers to "did you get more time for your 10%?" */
   felt: { at: number; more: Felt }[];
+  /** Who they help, and why it matters to them. */
+  why?: string;
+  /** Their North Star, in words they approved. */
+  star?: string;
+  /** A North Star a bot suggested. It only counts once the owner takes it. */
+  idea?: { text: string; bot: string };
 }
-export const NONE = 'none', MOST_ITEMS = 8, MAX_TEXT = 80, WEEK = 7 * 86_400_000;
+export const NONE = 'none', MOST_ITEMS = 8, MAX_TEXT = 80, MAX_LONG = 300, WEEK = 7 * 86_400_000;
 
 export const plainKey = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-const line = (v: unknown) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').replace(/[\u0000-\u001f\u007f]+/g, '').trim().slice(0, MAX_TEXT).trim() : '');
+const line = (v: unknown, max = MAX_TEXT) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').replace(/[\u0000-\u001f\u007f]+/g, '').trim().slice(0, max).trim() : '');
 function lines<T>(v: unknown, text: (x: T) => unknown): { raw: T; text: string }[] {
   const seen = new Set<string>();
   return (Array.isArray(v) ? v.slice(0, 40) as T[] : []).map((raw) => ({ raw, text: line(text(raw)) }))
@@ -38,7 +44,23 @@ export function setPlan(old: Plan | undefined, raw: Record<string, unknown>, now
     used.add(id);
     return { id, text };
   });
-  return { ninety, ten, sorted: (old?.sorted ?? []).filter(([, to]) => to === NONE || used.has(to)), felt: old?.felt ?? [] };
+  // A page from before this question existed doesn't send it, and mustn't wipe it.
+  const why = 'why' in raw ? line(raw.why, MAX_LONG) : old?.why;
+  return { ninety, ten, sorted: (old?.sorted ?? []).filter(([, to]) => to === NONE || used.has(to)), felt: old?.felt ?? [], ...(why ? { why } : {}), ...(old?.star ? { star: old.star } : {}), ...(old?.idea ? { idea: old.idea } : {}) };
+}
+
+/** The owner's own word on their North Star. Empty words take it down. Either way, a bot's suggestion has been dealt with. */
+export function setStar(plan: Plan | undefined, raw: Record<string, unknown>): Plan {
+  if (!plan) throw new PlanError('Set up your 90/10 first.');
+  const { star: _s, idea: _i, ...rest } = plan, star = 'text' in raw ? line(raw.text, MAX_LONG) : plan.star;
+  return { ...rest, ...(star ? { star } : {}) };
+}
+/** A bot suggests one. The owner's own North Star is never touched. */
+export function suggestStar(plan: Plan | undefined, bot: string, said: unknown): Plan {
+  const text = line(said, MAX_LONG);
+  if (!plan) throw new PlanError("Your owner hasn't set up their 90/10 yet.");
+  if (!text) throw new PlanError('Missing "text": the North Star.');
+  return { ...plan, idea: { text, bot } };
 }
 
 /** Puts every job with this name, past and future, in one place. */

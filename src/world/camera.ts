@@ -12,12 +12,14 @@ export class Cameras {
   private goal = new THREE.Vector3();
   private look = new THREE.Vector3();
   private t = 0;
+  /** How far back to stand, so a big crew fits. */
+  private back = 1;
   constructor(private cam: THREE.PerspectiveCamera, dom: HTMLElement) {
     const c = (this.controls = new OrbitControls(cam, dom));
     c.enableDamping = true;
     c.enablePan = false;
     c.minDistance = 4;
-    c.maxDistance = 44;
+    c.maxDistance = 72;
     c.minPolarAngle = 0.7;
     c.maxPolarAngle = 1.5;
     c.addEventListener('start', () => { this.flying = false; });
@@ -26,7 +28,14 @@ export class Cameras {
     this.limits();
   }
   /** Tall phone screens step back so more of the beach fits. */
-  private home() { return HOME.clone().sub(LOOK).multiplyScalar(this.cam.aspect < 1 ? 1.6 : 1).add(LOOK); }
+  private home() { return HOME.clone().sub(LOOK).multiplyScalar((this.cam.aspect < 1 ? 1.6 : 1) * this.back).add(LOOK).setY(HOME.y + (this.cam.aspect < 1 ? 2.52 : 0) + (this.back - 1) * 10); }
+  /** Steps back or closer when the crew grows or shrinks. `now` skips the flight. */
+  fit(back: number, now: boolean) {
+    if (back === this.back) return;
+    this.back = back;
+    if (this.mode !== 'beach') return;
+    if (now) { this.cam.position.copy(this.home()); this.controls.target.copy(LOOK); } else this.flying = true;
+  }
   private limits() {
     // From the whole-beach view, stay on the sand side looking out to sea.
     const free = this.mode === 'follow';
@@ -44,7 +53,7 @@ export class Cameras {
     const k = 1 - Math.exp(-dt * 2.6), c = this.controls;
     if (this.mode === 'cruise') {
       this.t += dt;
-      const a = Math.sin(this.t * 0.11) * 0.85, r = 17 + Math.sin(this.t * 0.17 + 1) * 4;
+      const a = Math.sin(this.t * 0.11) * 0.85, r = (17 + Math.sin(this.t * 0.17 + 1) * 4) * this.back;
       this.goal.set(Math.sin(a) * r, 3.6 + Math.sin(this.t * 0.13) * 1.5, Math.cos(a) * r);
       this.look.set(Math.sin(a) * 2.5, 1.7, -2);
       const s = 1 - Math.exp(-dt * 1.2);

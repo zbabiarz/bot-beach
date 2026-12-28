@@ -2,8 +2,9 @@
 import * as THREE from 'three';
 import { activityOf, isResearch, type Activity, type Beach } from '../state';
 import { Character, poseFor, punchAt, type Move } from './character';
+import type { PoseName } from './layout';
 import type { Play } from './props';
-import { BLOCKED, sandSpot, SEATS, SPOTS, type Spot } from './layout';
+import { BLOCKED, roomFor, SAND, sandSpot, SEATS, SPOTS, waveSpot, type Room, type Spot } from './layout';
 import { Nav, type P } from './nav';
 import { groundHeight } from './scenery';
 import { seaHeight } from './sea';
@@ -16,7 +17,8 @@ const SPEED = 2.7, PADDLE = 3.4;
 /** Past this line they float instead of wade. */
 const DEEP = -6.7;
 const UP = new THREE.Vector3(0, 1, 0), AHEAD = new THREE.Vector3(0, 0, 1);
-const POSE_KIND = { work: 'type', needs: 'wave', nap: 'nap' } as const;
+/** What people do on open sand, once the usual places are taken. */
+const ON_SAND = { work: 'type', nap: 'nap' } as const;
 
 export interface Surfer {
   id: string;
@@ -60,6 +62,10 @@ export class Crew {
   /** Called where a board throws water. */
   onSplash: (x: number, z: number) => void = () => {};
   private table = new Set<string>();
+  /** How much beach there is for a crew this size. */
+  room: Room = roomFor(0, 1.6);
+  /** The shape of the screen: wide or tall. */
+  aspect = 1.6;
   private rally = 0;
   private confetti: THREE.InstancedMesh;
   private bits: { p: THREE.Vector3; v: THREE.Vector3; life: number; r: number }[] = [];
@@ -80,21 +86,51 @@ export class Crew {
     for (const o of this.surfers.values()) if (o !== me && o.spot && (o.spot.id === s.id || (o.spot.x === s.x && o.spot.z === s.z))) return true;
     return false;
   }
-  private pick(kind: keyof typeof SPOTS, me: Surfer): Spot | null {
-    const free = SPOTS[kind].find((s) => !this.taken(s, me) && !(this.table.size && s.id.startsWith('table')));
-    if (free || !(kind in POSE_KIND)) return free ?? null;
-    for (let n = 0, tried = 0; tried < 60; n++) {
-      const s = sandSpot(n, POSE_KIND[kind as keyof typeof POSE_KIND]);
-      if (Math.abs(s.x) > 14 || !this.nav.isFree(s)) { if (n > 400) break; continue; }
-      tried++;
-      if (!this.taken(s, me)) return s;
-    }
-    return sandSpot(me.seed % 40, POSE_KIND[kind as keyof typeof POSE_KIND]);
+  /** How far this place is from the nearest other bot's, up to a comfortable distance. */
+  private space(p: P, me: Surfer) {
+    let d = 7;
+    for (const o of this.surfers.values()) if (o !== me && o.spot) d = Math.min(d, Math.hypot(o.spot.x - p.x, (o.spot.z - p.z) * 0.8));
+    return d;
   }
+  /** The open sand with the most room around it, on the part of the beach this crew has. */
+  private sand(pose: PoseName, me: Surfer): Spot | null {
+    let best: Spot | null = null, most = 0;
+    for (let n = 0; n < SAND.length; n++) {
+      if (Math.abs(SAND[n].x) > this.room.side) break;
+      // Nearer the camera there's less beach in view.
+      if (SAND[n].z > this.room.front || Math.abs(SAND[n].x) > this.room.view(SAND[n].z)) continue;
+      const s = sandSpot(n, pose), d = this.space(s, me);
+      if (d > most + 0.01 && !this.taken(s, me)) { best = s; most = d; }
+    }
+    return best;
+  }
+  private pick(kind: keyof typeof SPOTS, me: Surfer): Spot | null {
+    const free = SPOTS[kind].filter((s) => !this.taken(s, me) && !(this.table.size && s.id.startsWith('table')));
+    if (this.roomy && kind === 'work') {
+      // A real seat is nicer than the sand, until it means sitting elbow to elbow.
+      const open = this.sand('type', me), value = (s: Spot) => this.space(s, me) + (s === open ? 0 : 0.8);
+      if (open) free.push(open);
+      if (free.length) return free.reduce((a, b) => (value(b) > value(a) + 0.01 ? b : a));
+    }
+    if (this.roomy && kind !== 'work' && kind !== 'needs') {
+      const open = kind === 'chill' ? this.sand('chill', me) : null;
+      if (open) free.push(open);
+      if (free.length) return free.reduce((a, b) => (this.space(b, me) > this.space(a, me) + 0.01 ? b : a));
+    }
+    if (free.length) return free[0];
+    if (kind === 'work' || kind === 'nap') {
+      const s = this.sand(ON_SAND[kind], me);
+      if (s) return s;
+    }
+    if (kind !== 'needs' && kind !== 'work' && kind !== 'nap') return null;
+    for (let n = 0; ; n++) { const s = waveSpot(n); if (this.space(s, me) > 1.2 || n > 90) return { ...s, pose: kind === 'needs' ? 'wave' : ON_SAND[kind], desk: kind === 'work' ? 0.36 : undefined }; }
+  }
+  /** A crew big enough that people should look for room instead of taking the first place. */
+  private get roomy() { return this.room.back > 1; }
   private stroll(me: Surfer): Spot {
     for (let i = 0; i < 40; i++) {
-      const p = { x: -11 + Math.random() * 22, z: -4.6 + Math.random() * 12.5 };
-      if (this.nav.isFree(p)) return { id: `walk-${me.id}`, ...p, face: Math.random() * 6.28, pose: 'stand', seat: 0, from: p };
+      const w = this.room.side - 2, p = { x: (Math.random() * 2 - 1) * w, z: -4.6 + Math.random() * (this.roomy ? this.room.front + 3.6 : 12.5) };
+      if (this.nav.isFree(p) && (!this.roomy || i > 25 || this.space(p, me) > 3)) return { id: `walk-${me.id}`, ...p, face: Math.random() * 6.28, pose: 'stand', seat: 0, from: p };
     }
     return { id: `walk-${me.id}`, x: 0, z: 3, face: 0, pose: 'stand', seat: 0, from: { x: 0, z: 3 } };
   }
@@ -136,8 +172,13 @@ export class Crew {
     if (waiting && s.fun !== 'volley') order.unshift('volley');
     // A walk always has room, even when everything else is taken.
     order.push('stroll');
-    for (const f of order) {
-      const spot = f === 'stroll' ? this.stroll(s) : this.pick(f, s);
+    const found = order.map((f) => ({ f, spot: f === 'stroll' ? this.stroll(s) : this.pick(f, s) }));
+    // A big crew goes where there's room, with a little chance in it so everyone still moves around.
+    if (this.roomy && !(waiting && order[0] === 'volley')) {
+      const score = new Map(found.map((o) => [o, o.spot ? this.space(o.spot, s) + Math.random() * 2.5 : 0]));
+      found.sort((a, b) => score.get(b)! - score.get(a)!);
+    }
+    for (const { f, spot } of found) {
       if (!spot) continue;
       s.fun = f;
       s.funLeft = f === 'stroll' ? 3 + Math.random() * 5 : (f === 'surf' ? 45 : 24) + Math.random() * 22;
@@ -146,7 +187,8 @@ export class Crew {
   }
 
   private send(s: Surfer, spot: Spot) {
-    if (s.spot?.id === spot.id && s.phase !== 'walk' && !spot.id.startsWith('walk')) return;
+    // Same place, maybe a different thing to do there: a towel is for sitting, sleeping or working.
+    if (s.spot?.id === spot.id && s.phase !== 'walk' && !spot.id.startsWith('walk')) { s.spot = spot; return; }
     // Already in that chair: no need to get up and sit down again.
     if (s.spot && s.phase === 'there' && s.spot.x === spot.x && s.spot.z === spot.z) { s.spot = spot; return; }
     const at = { x: s.pos.x, z: s.pos.z };
@@ -164,8 +206,8 @@ export class Crew {
     if (ids.length === this.table.size && ids.every((id) => this.table.has(id))) return;
     this.table = new Set(ids);
     if (!ids.length) return;
-    // Anyone using the table for a job moves somewhere else.
-    for (const s of this.surfers.values()) if (!this.table.has(s.id) && s.spot?.id.startsWith('table')) this.send(s, this.pick('work', s)!);
+    // Anyone using the table for a job, or still cheering from the last huddle, moves somewhere else.
+    for (const s of this.surfers.values()) if (!this.table.has(s.id) && /^(table|seat)/.test(s.spot?.id ?? '')) this.send(s, this.pick('work', s)!);
   }
 
   private react(s: Surfer, a: Doing) {
@@ -180,6 +222,7 @@ export class Crew {
 
   /** Adds and removes surfers to match the beach. First arrivals start in place. */
   sync(beach: Beach, now: number, settle: boolean) {
+    this.room = roomFor(beach.size, this.aspect);
     for (const [id, s] of this.surfers) if (!beach.has(id)) { s.body.dispose(); this.surfers.delete(id); }
     for (const bot of beach.values()) {
       let s = this.surfers.get(bot.id);
@@ -192,7 +235,7 @@ export class Crew {
       if (!s) {
         const seed = this.count++;
         s = {
-          id: bot.id, body: new Character(bot.shape, bot.color, seed), pos: new THREE.Vector3((seed % 2 ? 1 : -1) * 14, 0, 9.5), yaw: 0,
+          id: bot.id, body: new Character(bot.shape, bot.color, seed), pos: new THREE.Vector3((seed % 2 ? 1 : -1) * (this.room.side + 2), 0, 11.4), yaw: 0,
           activity: 'free', typing: false, spot: null, path: [], phase: 'walk', step: 0, stepFrom: new THREE.Vector3(), fun: 'stroll', funLeft: 0, sent: false, awake: false, wave: newSession(), lean: 0, seed, cheered: true, research: false, skills: 0,
         };
         this.surfers.set(bot.id, s);

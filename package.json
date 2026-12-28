@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "vite --port 5188 --strictPort",
     "build": "tsc --noEmit && vite build",
-    "single": "npm run build -- --assetsInlineLimit 9999999 && node scripts/single-file.mjs",
+    "single": "npm run build -- --mode single --assetsInlineLimit 9999999 && node scripts/single-file.mjs",
     "test": "vitest run"
   },
   "dependencies": {
