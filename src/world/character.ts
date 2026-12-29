@@ -65,8 +65,8 @@ export const punchAt = (t: number, hand: number) => Math.max(0, Math.sin(t * 5 +
 /** 0 to 1: how far a drink is up to the mouth. A long sip every few seconds. */
 export const sipAt = (t: number) => THREE.MathUtils.smoothstep(Math.sin(t * 1.1), 0.25, 0.75);
 
-/** Target pose for a move at time t. `bump` is 0..1 when hitting the ball, or -1 (top) to 1 (bottom) of a turn when surfing. */
-export function poseFor(move: Move, t: number, bump = 0): Pose {
+/** Target pose for a move at time t. `bump` is 0..1 when hitting the ball, or -1 (top) to 1 (bottom) of a turn when surfing. `bar` holds the bench press at 0 (chest) to 1 (up). */
+export function poseFor(move: Move, t: number, bump = 0, bar?: number): Pose {
   const s = Math.sin, p = { ...REST };
   switch (move) {
     case 'walk': {
@@ -116,7 +116,7 @@ export function poseFor(move: Move, t: number, bump = 0): Pose {
       return { ...p, y: Math.max(0, s(t * 4)) * 0.05, aRx: 0, aRz: 1.8 + s(t * 8) * 0.1, eR: 0, eRz: 0.75 + s(t * 8) * 0.4, aLz: 0.3, hz: 0.13 + s(t * 4) * 0.05, rz: s(t * 4) * 0.03 };
     case 'bench': {
       // Push up quicker than it comes down.
-      const k = 0.5 + 0.5 * s(t * 2.2 + 0.5 * s(t * 2.2)), up = (a: number, b: number) => a + (b - a) * k;
+      const k = bar ?? 0.5 + 0.5 * s(t * 2.2 + 0.5 * s(t * 2.2)), up = (a: number, b: number) => a + (b - a) * k;
       return { ...p, y: 0.22, rx: -1.5, legL: 0.8, legR: 0.8, legOut: 0.34, aLx: up(0.3, -1.48), aRx: up(0.3, -1.48), aLz: 0.3, aRz: 0.3, eL: up(-1.85, -0.08), eR: up(-1.85, -0.08), hx: 0.12 };
     }
     case 'curl': {

@@ -10,11 +10,11 @@ Free, and brought to you by [The AI Surfer](https://www.theaisurfer.com/).
 
 You need a free [GitHub](https://github.com/signup) account and a free [Vercel](https://vercel.com/signup) account. GitHub keeps your copy, and Vercel puts it online.
 
-1. **Press the button,** sign in with GitHub and press Create. Leave the code reviews off, because they cost extra.
+1. **Press the button,** and sign in with GitHub. If you have more than one team, check the one Vercel picked and switch it if it's wrong. Leave the code reviews off, because they cost extra. Press Create.
 
    [![Install Bot Beach](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fzbabiarz%2Fbot-beach&project-name=bot-beach&repository-name=bot-beach&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22upstash%22%2C%22productSlug%22%3A%22upstash-kv%22%2C%22protocol%22%3A%22storage%22%7D%5D)
 
-2. **Add the free storage.** Next to "Upstash for Redis", press Add and accept the terms. Switch **Auto Upgrade** off, scroll down to the plans and choose **Free**. Press Continue, Create, then Done. Your beach starts building by itself.
+2. **Add the free storage.** Next to "Upstash for Redis", press Add and accept the terms. Switch **Auto Upgrade** off, scroll down to the plans and choose **Free**. Press Continue, Create, then Done. Vercel may ask for your passkey or a code to check it's you. Then your beach starts building by itself.
 3. **Open your beach** when Vercel says it's ready. Choose a password and save the private link it shows you.
 4. **Add your bots.** Press "Bring in all my bots" and send the message in Grok Bot. When it opens a secure box for your key, paste. The key is already copied. Prefer one at a time? Pick "Just one".
 

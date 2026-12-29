@@ -16,9 +16,10 @@ STEPS
 1. Open this page in your browser:
    https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fzbabiarz%2Fbot-beach&project-name=bot-beach&repository-name=bot-beach&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22upstash%22%2C%22productSlug%22%3A%22upstash-kv%22%2C%22protocol%22%3A%22storage%22%7D%5D
 2. Hand over so they can sign in to Vercel with GitHub. If they don't have those accounts, they can make free ones there. If a passkey doesn't work on your computer, they can choose another way to sign in.
-3. If it asks for a team, ask your owner which one. Keep the project name. Leave "Automatic Code Reviews" off, because it costs extra. Press Create.
+3. If there is more than one team, Vercel picks one by itself, and it can be the wrong one. Tell your owner which one is picked, ask which they want, and switch it if needed. Keep the project name. Leave "Automatic Code Reviews" off, because it costs extra. Press Create.
 4. Find "Upstash for Redis" and press Add. Hand over so your owner can read and accept the terms.
 5. On the storage form: switch "Auto Upgrade" off, scroll down to the plans and choose "Free". Leave the rest as it is. Press Continue, then Create, then Done.
+   Vercel may now ask to verify their identity with a passkey or a code. Hand over for that. The build starts after it.
    If it won't allow another free database, stop and tell your owner. Each account gets one.
 6. Wait for the build to finish. It usually takes under a minute. If it fails, tell your owner what the message says.
 7. On the project's page, find the short address ending in .vercel.app. Use the shortest one. The longer ones ask for a Vercel sign-in.

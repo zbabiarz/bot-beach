@@ -9,6 +9,8 @@ import { Huddle, rounds } from './huddle';
 import { setFelt, setPlan, setStar, sortJob } from './ninety';
 import { NinetyTen } from './ninety-ui';
 import { groove, setSound } from './sound';
+import { benchPress, type Bench } from './bench-game';
+import { paddleOut } from './surf-game';
 import { comeIn, leave } from './signin';
 import { setBanner, setupAddBot, showArrivals, starArrived, UI, face } from './ui';
 import { Cameras, type CamMode } from './world/camera';
@@ -117,6 +119,22 @@ function start(canvas: HTMLCanvasElement, owner: boolean) {
     message: async () => (await ask<{ messaging: string }>('/api/beach?setup')).messaging,
   }, owner, () => openSetup('skills'));
   const note = document.getElementById('note')!;
+  /** The bench game happens at the gym itself, with everything else cleared away. */
+  let bench: Bench | null = null;
+  ui.isBenching = (id) => crew.onBench(id);
+  ui.onBench = (id) => {
+    const b = beach.get(id);
+    if (!b || game || bench) return;
+    crew.press = { id, bar: 0, discs: 1 };
+    const back = cams.mode;
+    bench = benchPress(b, {
+      record: () => crew.cheer(id),
+      done: () => { bench = crew.press = null; document.body.classList.remove('lifting'); setCam(back); },
+    });
+    document.body.classList.add('lifting');
+    resize();
+    cams.set('bench');
+  };
   let hush = 0;
   /** Sends a bot off to play, and says in a few words who went. */
   const play = (what: Play, who: string | null) => {
@@ -128,6 +146,21 @@ function start(canvas: HTMLCanvasElement, owner: boolean) {
   };
   ui.onPlay = (id, what) => play(what, id);
   ui.isUp = (id) => !!crew.surfers.get(id)?.awake;
+  ui.isSurfing = (id) => crew.surfing(id);
+  /** The surf game covers the beach, so the beach rests until it's over. */
+  let game: ReturnType<typeof paddleOut> | null = null;
+  ui.onSurf = (id) => {
+    const b = beach.get(id);
+    if (!b || game || bench) return;
+    const heard = sound.getAttribute('aria-pressed') === 'true';
+    setSound(false);
+    try {
+      game = paddleOut(b, crew.surfers.get(id)?.seed ?? 0, () => { game = null; setSound(heard); refresh(); });
+    } catch (e) {
+      console.error(e);
+      note.textContent = "The surf game couldn't start on this device";
+    }
+  };
   let openSetup: ReturnType<typeof setupAddBot> = () => {};
   let live: Live | null = null;
   let skew = 0, sharp = 1.75;
@@ -185,7 +218,7 @@ function start(canvas: HTMLCanvasElement, owner: boolean) {
       if (s === 'lost') return setBanner('Lost touch with your bots. Trying again...');
       // The page was updated: pick up the new one, but never in the middle of typing.
       version ??= v;
-      if (v && v !== version && !ui.busy() && !huddle.busy()) return location.reload();
+      if (v && v !== version && !game && !bench && !ui.busy() && !huddle.busy()) return location.reload();
       skew = k;
       setBanner(beach.size ? '' : 'Nobody here yet. Add your first bot!');
       // Bots already here are in place. Anyone new walks in.
@@ -254,7 +287,8 @@ function start(canvas: HTMLCanvasElement, owner: boolean) {
     camera.aspect = crew.aspect = innerWidth / innerHeight;
     camera.fov = camera.aspect < 1 ? 60 : 42;
     // On a phone the card covers the lower half, so slide the view up above it.
-    if ((picked || huddle.open) && innerWidth <= 700) camera.setViewOffset(innerWidth, innerHeight, 0, innerHeight * (huddle.open ? 0.24 : 0.13), innerWidth, innerHeight);
+    if (bench) camera.clearViewOffset();
+    else if ((picked || huddle.open) && innerWidth <= 700) camera.setViewOffset(innerWidth, innerHeight, 0, innerHeight * (huddle.open ? 0.24 : 0.13), innerWidth, innerHeight);
     // On a wide screen the huddle sits on the right, so slide the table left of it.
     else if (huddle.open) camera.setViewOffset(innerWidth, innerHeight, 175, 0, innerWidth, innerHeight);
     else camera.clearViewOffset();
@@ -270,7 +304,13 @@ function start(canvas: HTMLCanvasElement, owner: boolean) {
     t += dt;
     SEA.value = t;
     if ((odd = !odd)) renderer.shadowMap.needsUpdate = true;
-    if ((tick += dt) > 0.25) { tick = 0; if (!owner || crew.surfers.size) crew.sync(beach, clock(), false); fit(false); refresh(); }
+    if ((tick += dt) > 0.25) { tick = 0; if (picked && (crew.surfing(picked) || crew.onBench(picked))) crew.linger(picked); if (!owner || crew.surfers.size) crew.sync(beach, clock(), false); fit(false); refresh(); }
+    if (bench && crew.press) {
+      bench.tick(dt);
+      // Taken off the beach from somewhere else: nobody left to spot.
+      if (!crew.surfers.has(crew.press.id)) bench.close();
+      else Object.assign(crew.press, { bar: bench.bar, discs: bench.discs });
+    }
     crew.update(dt, t);
     life.update(dt, t, crew.surfers.values());
     north.visible = !!beach.plan?.star;
@@ -299,6 +339,7 @@ function start(canvas: HTMLCanvasElement, owner: boolean) {
   let last = performance.now(), slow = 0, seen = 0;
   renderer.setAnimationLoop(() => {
     const now = performance.now();
+    if (game) { last = now; return; }
     // Coming back to a sleeping tab: carry on, don't leap.
     step(Math.min(0.05, (now - last) / 1000));
     // Struggling phones get a slightly softer picture instead of a jerky one.
@@ -307,7 +348,7 @@ function start(canvas: HTMLCanvasElement, owner: boolean) {
     last = now;
   });
   refresh();
-  if (import.meta.env.DEV) Object.assign(window, { beachTest: { play, props, huddle, life, beach, crew, camera, cams, renderer, step, pick } });
+  if (import.meta.env.DEV) Object.assign(window, { beachTest: { get game() { return game; }, get bench() { return bench; }, play, props, huddle, life, beach, crew, camera, cams, renderer, step, pick } });
   import.meta.hot?.dispose(() => { stop(); renderer.setAnimationLoop(null); });
 }
 

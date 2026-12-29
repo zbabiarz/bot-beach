@@ -5,6 +5,7 @@ import { chime } from './sound';
 import { PLAYS, type Play } from './world/props';
 import { SHAPES, type Shape, activityOf, isResearch, ago, aroundTime, doneToday, isQuiet, score, type Beach, type Bot } from './state';
 import { botLink } from './helpers';
+import { bestAt } from './records';
 
 const $ = (id: string) => document.getElementById(id)!;
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = '', ...kids: Node[]) {
@@ -42,6 +43,12 @@ export class UI {
   private removing = false;
   onRemove: (id: string) => Promise<void> = async () => {};
   onPlay: (id: string, what: Play) => void = () => {};
+  /** Jumps into the surf game with this bot. */
+  onSurf: (id: string) => void = () => {};
+  isSurfing: (id: string) => boolean = () => false;
+  /** Spots this bot at the bench. */
+  onBench: (id: string) => void = () => {};
+  isBenching: (id: string) => boolean = () => false;
   /** Up and playing, even though it hasn't been heard from in a while. */
   isUp: (id: string) => boolean = () => false;
   private tags = new Map<string, HTMLButtonElement>();
@@ -240,8 +247,8 @@ export class UI {
     // A plan well past its time was missed or forgotten. Don't keep promising it.
     const next = b.next && !quiet && b.next.at > now - 15 * 60_000 ? `${b.next.title}, ${aroundTime(b.next.at, now)}` : 'Nothing planned that I know of';
     const items = done.slice(0, 6).map((d) => [d.title, ago(d.at, now)]);
-    const doing = activityOf(b, now), play = doing === 'free' || doing === 'napping';
-    const key = JSON.stringify([this.editing, this.removing, play, b.shape, b.id, b.name, b.role, b.color, label, line, next, items, done.length, b.skills, b.skillInfo, this.skill, b.reachable, b.brought, b.startedAt && ago(b.startedAt, now)]);
+    const doing = activityOf(b, now), play = doing === 'free' || doing === 'napping', waves = this.isSurfing(b.id), bench = this.isBenching(b.id), best = bestAt(waves ? 'surf' : 'bench', b.id);
+    const key = JSON.stringify([this.editing, this.removing, play, waves, bench, best, b.shape, b.id, b.name, b.role, b.color, label, line, next, items, done.length, b.skills, b.skillInfo, this.skill, b.reachable, b.brought, b.startedAt && ago(b.startedAt, now)]);
     if (key === this.shown) return;
     const focused = box.contains(document.activeElement) || head.contains(document.activeElement), scroll = box.scrollTop, moved = card.dataset.bot !== b.id;
     card.dataset.bot = b.id;
@@ -271,12 +278,18 @@ export class UI {
       return o;
     }));
     const fun = el('div', 'fun', '', ...(Object.keys(PLAYS) as Play[]).map((p) => { const o = el('button', '', PLAYS[p].button); o.type = 'button'; o.onclick = () => this.onPlay(b.id, p); return o; }));
+    const ride = waves
+      ? el('button', 'ride', `Paddle out with ${b.name}`, el('small', '', best ? `Best ride: ${best.toLocaleString()}` : 'Take this wave yourself'))
+      : el('button', 'ride', `Spot ${b.name}`, el('small', '', best ? `Record: ${best} lb` : 'See how much you can bench together'));
+    ride.type = 'button';
+    ride.onclick = () => (waves ? this.onSurf : this.onBench)(b.id);
     const share = el('button', 'edit', `Ask ${b.name} to share them`);
     share.type = 'button';
     share.onclick = this.askSkills;
     head.replaceChildren(dot, el('div', '', '', el('h2', '', b.name), el('small', '', b.role)), x);
     box.replaceChildren(
       ...(this.editing ? [edit, this.looks(b)] : []),
+      ...(waves || bench ? [ride] : []),
       el('h3', '', label), el('p', b.status === 'needs' ? 'now needs' : 'now', line),
       ...(b.status === 'working' && !quiet && b.startedAt ? [el('small', '', `Started ${ago(b.startedAt, now)}`)] : []),
       el('h3', '', 'Just for fun'), play ? fun : el('p', '', `${b.name} can play when this is done`),

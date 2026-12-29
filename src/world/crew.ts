@@ -55,6 +55,8 @@ export class Crew {
   private ball: THREE.Mesh;
   /** Someone has the barbell, so it isn't on the rack. */
   benching = false;
+  /** The owner is spotting this one. The bar goes where the game says, and nothing calls the bot away. */
+  press: { id: string; bar: number; discs: number } | null = null;
   /** 0 to 1 as a punch lands on the bag. */
   jab = 0;
   /** How many are dancing right now. */
@@ -162,6 +164,26 @@ export class Crew {
     return { id: s.id };
   }
 
+  /** Out on the water, on a board. */
+  surfing(id: string) {
+    const s = this.surfers.get(id);
+    return !!s && s.activity === 'free' && s.spot?.pose === 'surf' && s.phase === 'there';
+  }
+  onBench(id: string) {
+    const s = this.surfers.get(id);
+    return !!s && s.activity === 'free' && s.spot?.id === 'bench' && s.phase === 'there';
+  }
+  /** Confetti over this one. */
+  cheer(id: string) {
+    const s = this.surfers.get(id);
+    if (s) this.burst(s.pos);
+  }
+  /** Keeps someone at what they're doing a little longer, while the owner is looking at them. */
+  linger(id: string) {
+    const s = this.surfers.get(id);
+    if (s) s.funLeft = Math.max(s.funLeft, 10);
+  }
+
   private goFun(s: Surfer) {
     s.sent = false;
     if (s.awake) { s.awake = false; return this.react(s, 'napping'); }
@@ -243,6 +265,7 @@ export class Crew {
         this.react(s, this.table.has(bot.id) ? 'huddle' : activityOf(bot, now));
         if (settle && s.spot) { s.path = []; s.phase = 'there'; s.pos.set(s.spot.x, 0, s.spot.z); s.yaw = s.spot.face; }
       }
+      if (this.press?.id === bot.id) { s.funLeft = Math.max(s.funLeft, 10); continue; }
       const doing = activityOf(bot, now), a: Doing = this.table.has(bot.id) ? 'huddle' : doing === 'napping' && s.awake ? 'free' : doing;
       if (a !== 'free') s.awake = s.sent = false;
       s.typing = doing === 'working';
@@ -345,13 +368,14 @@ export class Crew {
       s.lean += (lean - s.lean) * (1 - Math.exp(-dt * 7));
       b.root.quaternion.premultiply(this.tilt).multiply(this.roll.setFromAxisAngle(AHEAD, -s.lean));
     } else s.lean = 0;
+    const press = this.press?.id === s.id ? this.press : null;
     const seated = s.phase === 'there' && s.activity !== 'celebrating';
-    b.animate(poseFor(move, move === 'dance' ? t : clock, bump), seated ? spot?.seat ?? 0 : 0, move, dt);
+    b.animate(poseFor(move, move === 'dance' ? t : clock, bump, press?.bar), seated ? spot?.seat ?? 0 : 0, move, dt);
 
     const lifting = seated && (move === 'bench' || move === 'curl' || move === 'punch' || move === 'drink' || move === 'toast') ? move : null;
     if (lifting === 'bench') this.benching = true;
     if (lifting === 'punch') this.jab = Math.max(punchAt(clock, 0), punchAt(clock, 1));
-    b.hold(lifting, s.skills || 2);
+    b.hold(lifting, press?.discs ?? (s.skills || 2));
     b.laptop.visible = seated && move === 'type';
     if (b.laptop.visible) b.laptop.position.set(0, (spot!.desk ?? 0.4) - 0.02, spot!.seat ? 0.72 : 0.55);
     b.glass.visible = b.laptop.visible && s.research;

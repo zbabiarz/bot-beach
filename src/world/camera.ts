@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
-export type CamMode = 'beach' | 'follow' | 'cruise' | 'table';
+export type CamMode = 'beach' | 'follow' | 'cruise' | 'table' | 'bench';
 const TABLE_FROM = new THREE.Vector3(4.6, 5.8, 13), TABLE_LOOK = new THREE.Vector3(9, 1.5, 2);
+const BENCH_FROM = new THREE.Vector3(-8.2, 3.7, 11.6), BENCH_LOOK = new THREE.Vector3(-10.9, 1.15, 6.5);
 const HOME = new THREE.Vector3(0, 6.9, 25.4), LOOK = new THREE.Vector3(0, 2.7, -1);
 
 export class Cameras {
@@ -73,8 +74,8 @@ export class Cameras {
         if (this.cam.position.distanceTo(this.goal) < 0.1) this.flying = false;
       }
     } else if (this.flying) {
-      const near = this.mode === 'table', look = near ? TABLE_LOOK : LOOK;
-      const home = near ? TABLE_FROM.clone().sub(TABLE_LOOK).multiplyScalar(this.cam.aspect < 1 ? 1.35 : 1).add(TABLE_LOOK) : this.home();
+      const [from, look] = this.mode === 'table' ? [TABLE_FROM, TABLE_LOOK] : this.mode === 'bench' ? [BENCH_FROM, BENCH_LOOK] : [null, LOOK];
+      const home = from ? from.clone().sub(look).multiplyScalar(this.cam.aspect < 1 ? 1.35 : 1).add(look) : this.home();
       this.cam.position.lerp(home, k);
       c.target.lerp(look, k);
       if (this.cam.position.distanceTo(home) < 0.05) this.flying = false;

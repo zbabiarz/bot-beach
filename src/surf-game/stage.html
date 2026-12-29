@@ -1,0 +1,58 @@
+<div class="surf-stage" id="surf-stage" tabindex="-1">
+<canvas id="c"></canvas>
+<button id="muteBtn" class="surf-mute" type="button" tabindex="-1" aria-pressed="false" aria-label="Sound is on. Turn sound off">🔊</button>
+
+<button class="home" id="homeBtn" type="button">‹ Beach</button>
+
+<div id="hud" class="off">
+  <div id="scoreBox"><div class="lbl">SCORE</div><div id="score">0</div><div id="best">BEST 0</div></div>
+  <div id="comboBox"><div id="mult">×1</div><div class="lbl">COMBO</div><div id="comboBar"><i></i></div></div>
+  <div id="speedBox"><div class="lbl">SPEED</div><div id="speedBar"><i></i></div><div id="speedVal">0<small>MPH</small></div></div>
+  <div id="barrel">TUBE RIDE</div>
+  <div id="popups"></div>
+  <div id="airText"></div>
+  <div id="danger">WHITEWATER CLOSING IN! PUMP!</div>
+  <div id="hint"><b>← →</b> carve &nbsp;·&nbsp; <b>SPACE</b> pump, and pop off the lip &nbsp;·&nbsp; in the air: <b>← →</b> spin, <b>↑ ↓</b> flip, hold <b>SPACE</b> grab</div>
+  <div id="mute">M · SOUND &nbsp; P · PAUSE &nbsp; R · RESTART</div>
+</div>
+
+<div id="menu" class="overlay">
+  <h1>GOLDEN <br>HOUR</h1>
+  <div class="tag" id="who"></div>
+  <div class="keys taps">
+    <div class="k"><kbd>◀</kbd><kbd>▶</kbd></div><div>Carve up and down the wave</div>
+    <div class="k"><kbd>PUMP</kbd></div><div>Go faster. Near the top it <em>launches you</em></div>
+    <div class="k">in the air</div><div><kbd>◀</kbd><kbd>▶</kbd> spin, <kbd>▲</kbd><kbd>▼</kbd> flip</div>
+    <div class="k">landing</div><div>Let go, so the board is straight</div>
+  </div>
+  <div class="keys typed">
+    <div class="k"><kbd>←</kbd><kbd>→</kbd> or <kbd>A</kbd><kbd>D</kbd></div><div>Carve up and down the wave face</div>
+    <div class="k"><kbd>SPACE</kbd></div><div>Pump for speed · hit it near the top to <em>launch off the lip</em></div>
+    <div class="k">in the air <kbd>←</kbd><kbd>→</kbd></div><div>Spin &nbsp;<em>180 · 360 · 540…</em></div>
+    <div class="k">in the air <kbd>↑</kbd><kbd>↓</kbd></div><div>Backflip / frontflip · hold <kbd>SPACE</kbd> to grab</div>
+    <div class="k"><kbd>↓</kbd> on the wave</div><div>Stall, and let the tube catch up for a <em>barrel ride</em></div>
+    <div class="k">landing</div><div>Let go of the keys so the board is straight, or you <em>wipe out</em></div>
+  </div>
+  <button class="go" id="goBtn">PRESS SPACE TO DROP IN</button>
+</div>
+
+<div id="over" class="overlay hidden">
+  <h2>WIPEOUT!</h2>
+  <div id="why"></div>
+  <div class="lbl">FINAL SCORE</div>
+  <div id="final">0</div>
+  <div id="newBest"></div>
+  <div class="stats">
+    <div><b id="stTrick">0</b>BEST TRICK</div><div><b id="stCombo">×1</b>TOP COMBO</div>
+    <div><b id="stAir">0.0s</b>LONGEST AIR</div><div><b id="stDist">0m</b>DISTANCE</div>
+  </div>
+  <button class="go" id="againBtn">SPACE · PADDLE BACK OUT</button>
+  <button class="home alt" type="button">BACK TO THE BEACH</button>
+</div>
+
+<div id="pause" class="overlay hidden"><h2>PAUSED</h2>
+  <button class="go" id="resumeBtn" type="button">KEEP SURFING</button>
+  <button class="home alt" type="button">BACK TO THE BEACH</button></div>
+<div id="touch"><button type="button" data-k="left" aria-label="Left" class="k-left">◀</button><button type="button" data-k="right" aria-label="Right" class="k-right">▶</button>
+  <button type="button" data-k="up" aria-label="Up" class="k-up">▲</button><button type="button" data-k="down" aria-label="Down" class="k-down">▼</button><button type="button" data-k="space" aria-label="Pump" class="k-space">PUMP</button></div>
+</div>

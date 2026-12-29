@@ -45,6 +45,20 @@ export function groove(n: number) {
   const tune = [220, 0, 262, 330, 0, 294, 262, 0, 175, 0, 220, 262, 196, 0, 247, 294][n % 16];
   if (tune) play(tune, tune, 0.14, 0.22, 'triangle');
 }
+function hit(notes: number[], long: number, vol: number, type: OscillatorType) {
+  if (!on || !ctx || !out) return;
+  for (const hz of notes) {
+    const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime;
+    o.type = type; o.frequency.value = hz;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + long);
+    o.connect(g).connect(out);
+    o.start(t); o.stop(t + long);
+  }
+}
+/** Iron on iron as a lift locks out. */
+export const clank = () => hit([523, 1244, 2093], 0.35, 0.16, 'triangle');
+/** The bar comes down for good. */
+export const thud = () => hit([58, 87], 0.4, 0.6, 'sine');
 /** Two soft notes when a bot writes back. */
 export function chime() {
   if (!on || !ctx || !out) return;

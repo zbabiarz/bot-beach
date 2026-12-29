@@ -1,0 +1,114 @@
+/* Golden Hour, the surf game. It lives in a shadow root, so none of this touches the beach. */
+
+  .surf-stage{
+    --sun:#ffd166; --hot:#ff5d8f; --coral:#ff8a5b; --aqua:#3ff5d0; --ink:#1a0b2e;
+    --font:"Avenir Next","Futura","Century Gothic","Trebuchet MS","Segoe UI",system-ui,sans-serif;
+  }
+  .surf-stage *{box-sizing:border-box}
+  .surf-stage{position:fixed;inset:0;overflow:hidden;outline:none;background:#1a0b2e;line-height:normal;color:#fff;font-family:var(--font);
+    -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+  .surf-stage canvas#c{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .surf-stage .lbl{font-size:11px;letter-spacing:.28em;font-weight:700;opacity:.8}
+  .surf-stage #hud{position:absolute;inset:0;pointer-events:none;transition:opacity .5s;text-shadow:0 2px 12px rgba(40,5,40,.55)}
+  .surf-stage #hud.off{opacity:0}
+  .surf-stage #scoreBox{position:absolute;left:28px;top:76px}
+  .surf-stage #score{font-size:58px;line-height:1;font-weight:800;font-style:italic;letter-spacing:-.01em;
+    background:linear-gradient(180deg,#fff 20%,var(--sun) 95%);-webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 3px 10px rgba(60,10,50,.5));padding-right:10px}
+  .surf-stage #best{font-size:12px;letter-spacing:.2em;font-weight:700;opacity:.75;margin-top:4px}
+  .surf-stage #comboBox{position:absolute;right:28px;top:22px;text-align:right;transform-origin:100% 0}
+  .surf-stage #mult{font-size:58px;line-height:1;font-weight:800;font-style:italic;color:var(--aqua);
+    filter:drop-shadow(0 3px 10px rgba(0,60,60,.6));transition:color .2s;padding-left:10px}
+  .surf-stage #comboBox.hot #mult{color:var(--sun)} .surf-stage #comboBox.fire #mult{color:var(--hot)}
+  .surf-stage #comboBox.bump{animation:bump .3s}
+  @keyframes bump{0%{transform:scale(1.45) rotate(-4deg)}100%{transform:scale(1)}}
+  .surf-stage #comboBar,.surf-stage #speedBar{height:8px;border-radius:8px;background:rgba(255,255,255,.18);overflow:hidden;margin-top:7px;
+    box-shadow:0 0 0 1px rgba(255,255,255,.12)}
+  .surf-stage #comboBar{width:190px;margin-left:auto}
+  .surf-stage #comboBar i{display:block;height:100%;width:0;border-radius:8px;background:linear-gradient(90deg,var(--hot),var(--sun))}
+  .surf-stage #speedBox{position:absolute;left:28px;bottom:24px;width:200px}
+  .surf-stage #speedBar i{display:block;height:100%;width:0;border-radius:8px;background:linear-gradient(90deg,var(--aqua),#fff)}
+  .surf-stage #speedVal{font-size:22px;font-weight:800;font-style:italic;margin-top:5px}
+  .surf-stage #speedVal small{font-size:11px;letter-spacing:.2em;opacity:.7;font-style:normal;margin-left:5px}
+  .surf-stage #airText{position:absolute;left:50%;bottom:17%;transform:translateX(-50%);font-size:30px;font-weight:800;font-style:italic;
+    letter-spacing:.04em;white-space:nowrap;color:#fff;opacity:0;transition:opacity .15s}
+  .surf-stage #airText.on{opacity:1}
+  .surf-stage #airText b{color:var(--sun)}
+  .surf-stage #barrel{position:absolute;left:50%;top:13%;transform:translateX(-50%) skewX(-8deg);font-size:26px;font-weight:800;
+    letter-spacing:.3em;color:var(--aqua);opacity:0;transition:opacity .2s;white-space:nowrap}
+  .surf-stage #barrel.on{opacity:1;animation:pulse .5s infinite alternate}
+  @keyframes pulse{to{filter:brightness(1.5);letter-spacing:.36em}}
+  .surf-stage #danger{position:absolute;left:50%;top:13.5%;transform:translateX(-50%);font-size:14px;font-weight:800;letter-spacing:.3em;
+    color:#fff;background:rgba(255,60,110,.75);padding:6px 16px;border-radius:30px;opacity:0;transition:opacity .2s;white-space:nowrap}
+  .surf-stage #danger.on{opacity:1}
+  .surf-stage #popups{position:absolute;left:50%;top:21%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:2px}
+  .surf-stage .pop{font-weight:800;font-style:italic;text-align:center;white-space:nowrap;animation:pop 1.9s cubic-bezier(.2,.9,.3,1) forwards}
+  .surf-stage .pop .t{font-size:40px;line-height:1.05;background:linear-gradient(180deg,#fff 10%,var(--sun) 60%,var(--hot) 110%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 8px rgba(60,10,50,.6));padding:0 12px}
+  .surf-stage .pop .s{font-size:19px;letter-spacing:.12em;color:#fff}
+  .surf-stage .pop.small .t{font-size:24px}.surf-stage .pop.small .s{font-size:14px}
+  .surf-stage .pop.bad .t{background:linear-gradient(180deg,#fff,#ff6b6b);-webkit-background-clip:text;background-clip:text}
+  .surf-stage .pop.aqua .t{background:linear-gradient(180deg,#fff,var(--aqua));-webkit-background-clip:text;background-clip:text}
+  @keyframes pop{0%{opacity:0;transform:scale(.4) rotate(-6deg)}12%{opacity:1;transform:scale(1.18) rotate(-3deg)}
+    22%{transform:scale(1) rotate(-3deg)}75%{opacity:1}100%{opacity:0;transform:translateY(-34px) scale(.96) rotate(-3deg)}}
+  .surf-stage #hint{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);font-size:13px;letter-spacing:.06em;font-weight:600;
+    background:rgba(30,8,45,.45);padding:9px 18px;border-radius:30px;white-space:nowrap;transition:opacity 1s;backdrop-filter:blur(6px)}
+  .surf-stage #hint b{color:var(--sun)}
+  .surf-stage #hint.off{opacity:0}
+  .surf-stage #mute{position:absolute;right:28px;bottom:66px;font-size:11px;letter-spacing:.2em;font-weight:700;opacity:.6}
+
+  .surf-stage .overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+    transition:opacity .45s,visibility 0s;padding:20px}
+  .surf-stage .overlay.hidden{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .45s,visibility 0s .45s}
+  .surf-stage #menu{background:radial-gradient(ellipse at 50% 45%,rgba(40,8,50,.25),rgba(26,8,40,.72))}
+  .surf-stage h1{margin:0;font-size:clamp(54px,11vw,138px);line-height:.86;font-weight:800;font-style:italic;letter-spacing:-.03em;
+    background:linear-gradient(180deg,#fff7d6 5%,var(--sun) 38%,var(--coral) 62%,var(--hot) 92%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 8px 26px rgba(90,10,60,.6));
+    transform:rotate(-3deg);padding:0 24px 10px}
+  .surf-stage .tag{font-size:clamp(12px,1.5vw,17px);letter-spacing:.5em;font-weight:700;margin:6px 0 30px;opacity:.92;text-indent:.5em}
+  .surf-stage .keys{display:grid;grid-template-columns:auto auto;gap:9px 18px;align-items:center;text-align:left;font-size:15px;font-weight:600;
+    background:rgba(30,8,45,.5);border:1px solid rgba(255,255,255,.16);border-radius:18px;padding:18px 26px;backdrop-filter:blur(8px)}
+  .surf-stage .keys .k{text-align:right;white-space:nowrap}
+  .surf-stage kbd{display:inline-block;min-width:30px;padding:5px 9px;margin:0 2px;border-radius:8px;background:rgba(255,255,255,.14);
+    border:1px solid rgba(255,255,255,.3);border-bottom-width:3px;font-family:inherit;font-size:13px;font-weight:800;text-align:center}
+  .surf-stage .keys em{font-style:normal;color:var(--sun)}
+  .surf-stage .go{margin-top:28px;font-size:19px;font-weight:800;letter-spacing:.22em;color:var(--ink);cursor:pointer;pointer-events:auto;
+    background:linear-gradient(90deg,var(--sun),var(--coral));border:0;border-radius:40px;padding:15px 36px;font-family:inherit;
+    box-shadow:0 8px 30px rgba(255,120,80,.45);animation:breathe 1.3s ease-in-out infinite alternate}
+  @keyframes breathe{to{transform:scale(1.06);box-shadow:0 10px 40px rgba(255,150,90,.7)}}
+  .surf-stage #over{background:radial-gradient(ellipse at 50% 45%,rgba(40,8,50,.45),rgba(20,6,34,.85))}
+  .surf-stage #over h2{margin:0;font-size:clamp(40px,7vw,84px);font-weight:800;font-style:italic;letter-spacing:-.02em;transform:rotate(-3deg);
+    background:linear-gradient(180deg,#fff,var(--hot));-webkit-background-clip:text;background-clip:text;color:transparent;padding:0 20px}
+  .surf-stage #why{font-size:15px;letter-spacing:.3em;font-weight:700;opacity:.85;margin:6px 0 18px;text-transform:uppercase}
+  .surf-stage #final{font-size:clamp(60px,10vw,120px);line-height:1;font-weight:800;font-style:italic;
+    background:linear-gradient(180deg,#fff 20%,var(--sun));-webkit-background-clip:text;background-clip:text;color:transparent;padding:0 20px}
+  .surf-stage #newBest{font-size:16px;font-weight:800;letter-spacing:.3em;color:var(--aqua);height:22px;margin:4px 0 14px}
+  .surf-stage .stats{display:grid;grid-template-columns:repeat(4,auto);gap:6px 30px;font-size:13px;letter-spacing:.14em;font-weight:700}
+  .surf-stage .stats b{display:block;font-size:24px;font-style:italic;letter-spacing:0;color:var(--sun)}
+  .surf-stage #pause h2{font-size:64px;font-style:italic;font-weight:800;margin:0;letter-spacing:.1em}
+  .surf-stage #pause{background:rgba(20,6,34,.6)}
+  .surf-stage #touch{position:absolute;inset:auto 0 0 0;height:150px;display:none;pointer-events:none}
+  .surf-stage #touch button{position:absolute;bottom:18px;width:68px;height:68px;border-radius:50%;border:2px solid rgba(255,255,255,.4);
+    background:rgba(30,8,45,.4);color:#fff;font:800 20px var(--font);pointer-events:auto;touch-action:none}
+  @media (max-width:760px){.surf-stage #score,.surf-stage #mult{font-size:38px}.surf-stage #hint,.surf-stage #mute{display:none}.surf-stage .keys{font-size:14px;padding:12px 14px}.surf-stage .pop .t{font-size:28px}
+    .surf-stage .stats{grid-template-columns:repeat(2,auto)}.surf-stage .tag{letter-spacing:.2em;text-indent:.2em}.surf-stage #comboBar{width:120px}}
+
+  .surf-stage #touch button.k-left{left:16px}.surf-stage #touch button.k-right{left:96px}
+  .surf-stage #touch button.k-up{right:96px;bottom:96px}.surf-stage #touch button.k-down{right:96px}.surf-stage #touch button.k-space{right:16px;font-size:13px}
+  .surf-stage .surf-mute{position:absolute;right:16px;top:16px;z-index:7;width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.3);
+    background:rgba(30,8,45,.55);color:#fff;font-size:22px;line-height:1;cursor:pointer;backdrop-filter:blur(6px);padding:0}
+  .surf-stage .surf-mute:hover{background:rgba(60,16,80,.7)}
+  .surf-stage #comboBox{right:76px}
+  .surf-stage .home{font:800 15px var(--font);color:#fff;cursor:pointer;background:rgba(30,8,45,.55);border:1px solid rgba(255,255,255,.3);border-radius:30px;backdrop-filter:blur(6px)}
+  .surf-stage .home:hover{border-color:var(--sun);color:var(--sun)}
+  .surf-stage #homeBtn{position:absolute;left:max(16px,env(safe-area-inset-left));top:max(16px,env(safe-area-inset-top));z-index:7;height:46px;padding:0 20px 0 16px}
+  .surf-stage .home.alt{margin-top:18px;padding:12px 24px;letter-spacing:.14em}
+  .surf-stage button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+  .surf-stage .taps,.surf-stage.thumbs .typed{display:none}
+  .surf-stage.thumbs .taps{display:grid}
+  .surf-stage.thumbs #speedBox{bottom:108px}
+  @media (max-width:760px){.surf-stage #speedBox{width:150px}.surf-stage .go{font-size:16px;letter-spacing:.14em;padding:15px 26px}}
+  /* A phone on its side */
+  @media (max-height:520px){.surf-stage h1{font-size:44px}.surf-stage h1 br{display:none}.surf-stage .tag{margin:0 0 10px}.surf-stage .keys{gap:5px 14px;padding:10px 18px;font-size:13px}
+    .surf-stage .go{margin-top:12px;padding:11px 28px;font-size:16px}.surf-stage #over h2{font-size:34px}.surf-stage #why{margin:0 0 4px}.surf-stage #final{font-size:46px}.surf-stage #newBest{margin:0 0 4px}
+    .surf-stage .stats{grid-template-columns:repeat(4,auto)}.surf-stage .stats b{font-size:18px}.surf-stage .home.alt{margin-top:10px;padding:8px 20px}.surf-stage #hint,.surf-stage #mute{display:none}}
